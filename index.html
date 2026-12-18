@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Far? — The Cosmic Distance Ladder</title>
+<style>
+  :root{--bg:#05060a;--panel:#0d1017;--line:#232838;--fg:#ebe8e0;--dim:#868c9a;--mod:#6cc4ff;--orig:#f2a64a;--you:#ffffff;--bad:#ff6b6b;
+        --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+  #world{position:absolute;left:0;top:0;touch-action:none;cursor:ns-resize}
+  #top{position:absolute;left:18px;top:14px;pointer-events:none}
+  #top h1{margin:0;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);font-weight:600}
+  #width{font:600 24px var(--mono);margin-top:2px}
+  #widthsub{color:var(--dim);font-size:12px}
+  #ladder{position:absolute;left:18px;bottom:66px;display:flex;align-items:flex-end;gap:0}
+  .node{display:flex;flex-direction:column;align-items:center;width:78px;cursor:pointer;opacity:.7}
+  .node:hover,.node.on{opacity:1}
+  .node .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--dim);background:var(--bg)}
+  .node.on .dot{border-color:var(--mod);background:var(--mod)}
+  .node .nm{font-size:11px;color:var(--dim);margin-top:4px;text-align:center;line-height:1.2;height:2.4em}
+  .node .er{font:600 11px var(--mono)}
+  .link{height:2px;width:20px;background:var(--line);margin:0 -26px 52px;position:relative;z-index:-1;flex:none}
+  #ladderTitle{position:absolute;left:18px;bottom:150px;font-size:11px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase}
+  #bottom{position:absolute;left:18px;bottom:16px;display:flex;gap:10px;align-items:center}
+  #zoom{width:min(520px,40vw);accent-color:var(--mod)}
+  button{background:#151a26;color:var(--fg);border:1px solid #2c3346;border-radius:6px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
+  button:hover{border-color:var(--mod)}
+  #panel{position:absolute;right:0;top:0;bottom:0;width:420px;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:18px 20px 30px}
+  #panel .kick{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+  #panel h2{margin:2px 0 2px;font-size:21px}
+  #panel .how{color:var(--dim);margin-bottom:10px}
+  #instr{width:100%;display:block;background:#080a10;border:1px solid var(--line);border-radius:8px}
+  .ctl{margin:10px 0 0}
+  .ctl label{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+  .ctl label b{font:600 12px var(--mono);color:var(--fg)}
+  .ctl input[type=range]{width:100%;accent-color:var(--you)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .chips button{font-size:12px;padding:2px 8px}
+  .chips button.on{border-color:var(--you)}
+  #result{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#0a0d14}
+  #result .row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px}
+  #result .note{font-size:12px;color:var(--dim);margin-top:4px}
+  .you{color:var(--you)} .mod{color:var(--mod)} .orig{color:var(--orig)}
+  details{border-top:1px solid var(--line);padding:8px 0}
+  details:first-of-type{margin-top:14px}
+  summary{cursor:pointer;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);list-style:none}
+  summary::before{content:"+ ";} details[open] summary::before{content:"– ";}
+  details p,details ul{margin:6px 0;font-size:13.5px} details ul{padding-left:18px}
+  .val{font:600 14px var(--mono)}
+  #presets{display:flex;gap:6px;margin:10px 0 0}
+  #presets span{font-size:12px;color:var(--dim);align-self:center}
+  #hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);color:var(--dim);font-size:12px;pointer-events:none;transition:opacity 1s}
+  .step{display:flex;align-items:center;gap:8px;margin:18px 0 6px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--fg);font-weight:600}
+  .step span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--mod);color:#05060a;font-size:11px;letter-spacing:0}
+  .task{font-size:13.5px;margin:0 0 8px;color:#cfcbc2}
+  pre#calc{white-space:pre-wrap;font:12.5px/1.6 var(--mono);background:#080a10;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0}
+  .ebar{position:relative;height:10px;margin:3px 0 8px;background:#151a26;border-radius:5px}
+  .ebar i{position:absolute;top:0;bottom:0;border:1px solid;border-radius:5px}
+  .ebar b{position:absolute;top:-2px;width:3px;height:14px;margin-left:-1.5px;border-radius:2px}
+  .sw{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:13.5px;cursor:pointer}
+  .sw small{display:block;color:var(--dim);font-size:12px}
+  .wnote{font-size:13.5px;margin:4px 0;color:#cfcbc2}
+  .quiz p{margin:0 0 6px;font-size:13.5px}
+  .quiz button{display:block;width:100%;text-align:left;margin:4px 0}
+  .quiz button.right{border-color:var(--mod);color:var(--mod)} .quiz button.wrong{border-color:var(--bad);color:var(--bad)}
+  .quiz .why{color:#cfcbc2;margin-top:6px}
+  @media (max-width:900px){
+    #panel{top:auto;left:0;width:auto;height:52vh;border-left:0;border-top:1px solid var(--line)}
+    #ladder,#ladderTitle{display:none}
+    #bottom{bottom:calc(52vh + 10px)}
+    #zoom{width:40vw}
+  }
+</style>
+</head>
+<body>
+<canvas id="world"></canvas>
+<div id="top"><h1>How far? · the cosmic distance ladder</h1><div id="width"></div><div id="widthsub"></div></div>
+<div id="hint">scroll or drag to zoom · ← → to step through rungs</div>
+<div id="ladderTitle">Your ladder — error vs modern value</div>
+<div id="ladder"></div>
+<div id="bottom"><button id="prev">◀</button><input id="zoom" type="range" min="6.3" max="27.6" step="0.001"><button id="next">▶</button></div>
+<aside id="panel"></aside>
+<div id="credits" style="position:fixed;left:10px;bottom:2px;font:10px system-ui;color:#6a7080;background:#05060ae0;padding:1px 4px;z-index:5;pointer-events:none">Data: HYG v4.1 · 2MRS (Huchra+ 2012) · Gaia DR3 (ESA) · JPL Horizons · planet maps © Solar System Scope, CC BY 4.0, from NASA data</div>
+
+<script src="data/sky.js"></script>
+<script src="data/textures.js"></script>
+<script>
+"use strict";
+// ======================= constants =======================
+const AU=1.495978707e11, PC=3.0857e16, LY=9.4607e15, RE=6.371e6, D2R=Math.PI/180, AS=D2R/3600, C_KMS=299792.458;
+const MARS_AU=0.381;           // Earth–Mars distance at the 1672 opposition, in AU (from Kepler's laws)
+const CEPH_OBS=19.66;          // observed mean apparent magnitude of our M31 Cepheid (dimmed by dust)
+const DUST=0.5;                // extinction toward it, in magnitudes
+const Z_SN=0.1;                // redshift of our supernova host
+const GNOMON=100;              // gnomon height in cm
+
+// ======================= your measurement chain =======================
+// every value here is something YOU measure in an instrument
+const HIST  ={tropic:false,shadow:12.63,distKm:787.5,pMoon:54.6, pMars:25.0, pStar:314,period:31.4,mix:true, dust:false,dm15:1.10,mSN:18.86,H0fit:null};
+const MODERN={tropic:true,shadow:13.11,distKm:790.6,pMoon:56.98,pMars:23.06,pStar:286,period:31.4,mix:false,dust:true, dm15:1.10,mSN:18.86,H0fit:null};
+let S={...HIST};
+// your own measurement precision at each rung (1σ, fractional), combined in quadrature with what you inherit
+const OWN={R:0.064,moon:0.053,au:0.12,star:0.07,m31:0.083,sn:0.055,H0:0.02};
+
+// real geography, 240 BC: Sun overhead at noon on the June solstice at latitude 23.73° (the obliquity then).
+// Syene (Aswan) is at 24.09° N, so the Sun was 0.36° from its zenith. Alexandria is 7.11° further north and ~3° west.
+const SYENE_LL=[24.088,32.90],ALEX_LL=[31.198,29.92],SUN_LAT=23.73,TROPIC_OFF=SYENE_LL[0]-SUN_LAT;
+const ALEX_SHADOW=GNOMON*Math.tan((ALEX_LL[0]-SUN_LAT)*D2R);   // the real noon shadow of a 1 m stick: 13.11 cm (7.47°)
+function chain(s){
+  const theta=Math.atan(s.shadow/GNOMON)/D2R-(s.tropic?TROPIC_OFF:0);
+  const R=s.distKm*1e3/(theta*D2R);
+  const moon=R/Math.sin(s.pMoon/60*D2R);
+  const dMars=R/Math.tan(s.pMars*AS);
+  const au=dMars/MARS_AU;
+  const star=au/Math.tan(s.pStar/1000*AS);
+  const Mc=-2.43*(Math.log10(s.period)-1)-4.05+(s.mix?2.14:0);
+  const m0=CEPH_OBS-(s.dust?DUST:0);
+  const m31raw=Math.pow(10,(m0-Mc+5)/5)*PC;
+  const Ms=-19.3+0.78*(s.dm15-1.1);
+  const snraw=Math.pow(10,(s.mSN-Ms+5)/5)*PC;
+  return {theta,R,moon,dMars,au,star,Mc,m0,m31raw,Ms,snraw};
+}
+const T0=chain(MODERN);
+function compute(){
+  const v=chain(S);
+  v.k1=v.star/T0.star;            // parallax calibration inherited by Cepheids
+  v.m31=v.m31raw*v.k1;
+  v.k2=v.m31/(T0.m31raw);         // Cepheid calibration inherited by supernovae
+  v.sn=v.snraw*v.k2;
+  v.H0=S.H0fit??bestFit(v.k2);
+  v.cmb=4.4e26;
+  const q=(a,b)=>Math.sqrt(a*a+b*b);
+  v.err={R:OWN.R};v.err.moon=q(OWN.moon,v.err.R);v.err.au=q(OWN.au,v.err.R);v.err.star=q(OWN.star,v.err.au);
+  v.err.m31=q(OWN.m31,v.err.star);v.err.sn=q(OWN.sn,v.err.m31);v.err.H0=q(OWN.H0,v.err.sn);
+  return v;
+}
+const TRUE={R:T0.R,moon:T0.moon,au:T0.au,star:T0.star,m31:T0.m31raw,sn:T0.snraw,cmb:4.4e26};
+
+// ---- simulated observations (fixed seed so everyone sees the same sky) ----
+let dseed=42;const drnd=()=>{dseed=(dseed*16807)%2147483647;return dseed/2147483647;};
+const dg=()=>{let u=0;for(let i=0;i<6;i++)u+=drnd();return (u-3)*1.41;};
+const cephShape=ph=>{ph-=Math.floor(ph);return ph<.18?ph/.18:1-(ph-.18)/.82;};   // 0 faint .. 1 bright
+const CEPH_DATA=[];for(let i=0;i<55;i++){const t=drnd()*320;CEPH_DATA.push([t,CEPH_OBS+.35-.7*cephShape(t/31.4)+dg()*.05]);}
+const snTemplate=(d,dm)=>d<0?(d*d)/90:(d<15?dm*d/15:dm+(d-15)*.028);
+const SN_DATA=[];for(let i=0;i<26;i++){const d=-11+i*2+drnd()*1.2;SN_DATA.push([d,18.86+snTemplate(d,1.10)+dg()*.06]);}
+const HUB_DATA=[];for(let i=0;i<42;i++){const d=40+drnd()*560;HUB_DATA.push([d*(1+dg()*.05),70*d+dg()*350]);} // [true-calibrated Mpc, km/s]
+function bestFit(k2){let a=0,b=0;for(const[d,v]of HUB_DATA){const D=d*k2;a+=v*D;b+=D*D;}return a/b;}
+
+// ======================= world layout (metres, Sun at origin) =======================
+// Map projection: every object is placed at its TRUE distance, in the direction of its
+// galactic longitude l (l = 0 points to the Galactic Centre). Galactic latitude is flattened.
+const pol=(r,a,o=[0,0])=>[o[0]+r*Math.cos(a*D2R),o[1]+r*Math.sin(a*D2R)];
+const EARTH=[AU,0];                              // Solar System orientation is schematic
+const MOON=pol(TRUE.moon,40,EARTH);
+const MARS=[1.524*AU,0];
+const CYG=pol(TRUE.star,82.32,EARTH);            // 61 Cygni: l = 82.32°
+const R0=8.34e3*PC;                              // Sun–Galactic Centre distance used by the arm model
+const GC=[R0,0];
+const M31=pol(TRUE.m31,121.17);                  // Andromeda: l = 121.17°
+const HOST=pol(TRUE.sn,12);                      // illustrative: beyond the 2MRS survey depth
+
+let seed=7; const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+const gauss=()=>{let u=0;for(let i=0;i<6;i++)u+=rnd();return u-3;};
+
+// B–V colour index -> approximate star colour
+function bvColor(bv){const t=clamp((bv+.3)/2.3,0,1);const st=[[0,[155,176,255]],[.2,[202,215,255]],[.38,[248,247,255]],[.5,[255,244,232]],[.62,[255,222,180]],[.8,[255,190,127]],[1,[255,150,90]]];
+  for(let i=1;i<st.length;i++)if(t<=st[i][0]){const[a,ca]=st[i-1],[b,cb]=st[i],f=(t-a)/(b-a);return`rgb(${ca.map((v,k)=>Math.round(v+(cb[k]-v)*f)).join(",")})`;}return"rgb(255,150,90)";}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+// real stars (HYG v4.1): [x, y, alpha, colour, size]
+const NEAR=SKY.stars.map(([l,d,bv,M])=>{const p=pol(d*PC,l);return[p[0],p[1],clamp((11-M)/12,.12,1),bvColor(bv),M<1?2.2:M<5?1.6:1.2];});
+const NAMED=SKY.named.filter(n=>n[0]!=="Toliman"&&n[0]!=="Struve 2398 B").map(([n,l,b,d])=>({n,d,p:pol(d*PC,l)}));
+
+// Milky Way: log-spiral arm fits of Reid et al. (2014), extrapolated beyond the mapped segments, plus the bar
+const ARMS=[["Scutum–Centaurus",27.6,5.0,19.8],["Sagittarius–Carina",25.6,6.6,7.2],["Local (Orion Spur)",8.9,8.4,12.8,.35],["Perseus",14.2,9.9,9.4],["Outer",18.6,13.0,13.8],["Norma",18,4.46,19.5]];
+const MW=[],ARM_LABELS=[];
+{for(const[name,bref,rref,psi,frac=1]of ARMS){
+  const tp=Math.tan(psi*D2R),pt=b=>{const R=rref*Math.exp(-(b-bref)*D2R*tp)*1e3*PC;return[GC[0]-R*Math.cos(b*D2R),GC[1]+R*Math.sin(b*D2R),R];};
+  const span=frac<1?[-25,45]:[-140,220];let lab=null;
+  for(let i=0;i<Math.round(1500*frac);i++){const b=span[0]+rnd()*(span[1]-span[0]);const[x,y,R]=pt(b);if(R<2.6e3*PC||R>17e3*PC)continue;
+    const s=.35e3*PC;MW.push([x+gauss()*s,y+gauss()*s,.25+.5*rnd()]);if(!lab&&Math.abs(b-(frac<1?20:60))<3)lab=[x,y];}
+  ARM_LABELS.push([name,lab||pt(frac<1?20:60)]);}
+ for(let i=0;i<1300;i++){const u=gauss()*1.4e3*PC,v=gauss()*.45e3*PC,a=-30*D2R;MW.push([GC[0]+u*Math.cos(a)-v*Math.sin(a),GC[1]+u*Math.sin(a)+v*Math.cos(a),.8]);}
+ for(let i=0;i<500;i++){const r=Math.abs(gauss())*.5e3*PC,a=rnd()*360;const p=pol(r,a,GC);MW.push([p[0],p[1],1]);}
+ // smooth exponential disc under the arms, scale length 2.6 kpc (Bland-Hawthorn & Gerhard 2016)
+ for(let i=0;i<2200;i++){const r=-2.6e3*PC*Math.log(rnd()*rnd()+1e-9);if(r>16e3*PC)continue;const p=pol(r,rnd()*360,GC);MW.push([p[0],p[1],.18+.2*rnd()]);}}
+
+// Local Group: true distances and longitudes. Each galaxy is built from its measured structure in its own disc
+// plane, then tilted by its inclination (axis ratio q) and turned to its position angle on the sky
+// (drawn with sky north = map up, east = left; the map itself has no true "north").
+//  M31: bulge, exponential disc h = 5.3 kpc (Courteau+ 2011), the star-forming "10 kpc ring" offset ≈ 0.5 kpc,
+//       the 15 kpc ring and the 1.5 kpc inner ring (Gordon+ 2006; Block+ 2006). i = 77°, PA 38°.
+//  M33: disc h = 1.4 kpc (Regan & Vogel 1994), two main arms with pitch ≈ 35°, flocculent outer arms. i = 55°, PA 23°.
+//  LMC: disc h = 1.5 kpc, offset 3 kpc bar at sky PA 114°, single northern arm (van der Marel 2001). i = 35°, PA 170°.
+//  SMC: elongated bar along PA 45° plus the Wing reaching toward the LMC (east).
+function galaxy(c,{pa,q,n,parts}){const out=[],K=1e3*PC,tw=parts.reduce((a,p)=>a+p.w,0);
+  const place=(x,y,ang)=>{const a=(90+ang)*D2R;return[c[0]+(x*Math.cos(a)-y*Math.sin(a))*K,c[1]-(x*Math.sin(a)+y*Math.cos(a))*K];};
+  for(const p of parts){const m=Math.round(n*p.w/tw);for(let i=0;i<m;i++){let x=0,y=0,sky=false,b=.3+.6*rnd();const[ox,oy]=p.off||[0,0];
+    if(p.t==="disc"){const r=-p.h*Math.log(rnd()*rnd()+1e-9),a=rnd()*7;x=r*Math.cos(a);y=r*Math.sin(a);b*=.55;}
+    else if(p.t==="bulge"){x=gauss()*p.s;y=gauss()*p.s;b=.6+.4*rnd();}
+    else if(p.t==="ring"){const a=rnd()*7;if(p.gaps&&Math.sin(a*p.gaps+1)<-.3){i--;continue;}const r=p.r+gauss()*p.s;x=r*Math.cos(a);y=r*Math.sin(a);}
+    else if(p.t==="arms"){const r=p.r1*Math.pow(p.r2/p.r1,rnd()),k=Math.floor(rnd()*p.m),a=(p.th0||0)*D2R+k*2*Math.PI/p.m+Math.log(r/p.r1)/Math.tan(p.pitch*D2R);
+      x=r*Math.cos(a)+gauss()*p.s;y=r*Math.sin(a)+gauss()*p.s;}
+    else if(p.t==="clumps"){const r=-p.h*Math.log(rnd()*rnd()+1e-9),a=rnd()*7,cx_=r*Math.cos(a),cy_=r*Math.sin(a);for(let j=0;j<6&&i<m;j++,i++)out.push(place(cx_+gauss()*.12,(cy_+gauss()*.12)*q,pa).concat(.5+.4*rnd()));continue;}
+    else if(p.t==="bar"){x=gauss()*p.len*.4;y=gauss()*p.len*.1;sky=true;b=.6+.4*rnd();}
+    else if(p.t==="blob"){x=gauss()*p.sx;y=gauss()*p.sy;sky=true;}
+    x+=ox;y+=oy;
+    out.push(sky?place(x,y,p.pa??pa).concat(b):place(x,y*q,pa).concat(b));}}
+  return out;}
+const M33=pol(840e3*PC,133.61),LMC=pol(50e3*PC,280.47),SMC=pol(62e3*PC,302.80);
+const LOCALG=[
+  ...galaxy(M31,{pa:38,q:.23,n:3200,parts:[{t:"bulge",s:1,w:.2},{t:"disc",h:5.3,w:.28},{t:"ring",r:10,s:.8,off:[.5,.2],w:.3},
+     {t:"ring",r:15,s:1,gaps:3,w:.14},{t:"ring",r:1.5,s:.15,w:.05},{t:"arms",m:2,pitch:7,r1:5,r2:11,s:.5,th0:30,w:.03}]}),
+  ...galaxy(M33,{pa:23,q:.58,n:900,parts:[{t:"bulge",s:.25,w:.06},{t:"disc",h:1.4,w:.34},{t:"arms",m:2,pitch:35,r1:.6,r2:7,s:.35,w:.4},{t:"clumps",h:2,w:.2}]}),
+  ...galaxy(LMC,{pa:170,q:.82,n:600,parts:[{t:"disc",h:1.5,w:.45},{t:"bar",len:3,pa:114,off:[-.4,.2],w:.3},{t:"arms",m:1,pitch:30,r1:1.6,r2:4.5,s:.3,th0:60,w:.25}]}),
+  ...galaxy(SMC,{pa:45,q:.58,n:300,parts:[{t:"blob",sx:1.3,sy:.55,pa:45,w:.75},{t:"blob",sx:.6,sy:.35,pa:110,off:[1.8,0],w:.25}]})];
+const VIRGO=pol(16.5e6*PC,283.78),COMA=pol(100e6*PC,58.08);
+
+// real galaxies: 2MASS Redshift Survey (43,507 galaxies), distance = cz / 70 km/s/Mpc
+const WEB=SKY.galaxies.map(([l,cz])=>{const p=pol(cz/70*1e6*PC,l);return[p[0],p[1],.35+.4*rnd()];});
+// beyond the survey's reach (~300 Mpc) structure is ILLUSTRATIVE only
+const FARWEB=[];{const nodes=[];for(let i=0;i<260;i++){const r=4.3e26*Math.sqrt(rnd());if(r>1.2e25)nodes.push(pol(r,rnd()*360));}nodes.push(HOST);
+  for(let i=0;i<12000;i++){const A=nodes[Math.floor(rnd()*nodes.length)];
+    if(rnd()<.35){const s=rnd()<.5?2e23:6e23;FARWEB.push([A[0]+gauss()*s,A[1]+gauss()*s,.4+.6*rnd()]);continue;}
+    let best=null,bd=1e99;for(let k=0;k<8;k++){const B=nodes[Math.floor(rnd()*nodes.length)];const d=Math.hypot(B[0]-A[0],B[1]-A[1]);if(d>0&&d<bd){bd=d;best=B;}}
+    const t=rnd(),s=bd*.025,x=A[0]+(best[0]-A[0])*t+gauss()*s,y=A[1]+(best[1]-A[1])*t+gauss()*s;if(Math.hypot(x,y)>1.1e25)FARWEB.push([x,y,.2+.5*rnd()]);}}
+const CMBRING=[];for(let i=0;i<1400;i++){const a=rnd()*360;const p=pol(4.4e26*(1+gauss()*.004),a);CMBRING.push([p[0],p[1],rnd()]);}
+
+// ======================= rungs =======================
+const RUNGS=[
+ {id:"earth",short:"Earth",name:"The size of the Earth",z:7.55,cam:EARTH,how:"Measure the Sun's angle at noon in two cities a known distance apart.",
+  from:EARTH,dir:-140,key:"R",trueV:TRUE.R,
+  orig:{who:"Eratosthenes",when:"c. 240 BC",v:6.6e6,lo:6.27e6,hi:7.36e6,
+    text:"At noon on the solstice the Sun was directly overhead at Syene, while at Alexandria a vertical stick cast a shadow at 1/50 of a circle (7.2°). The two cities were 5,000 stadia apart, so the Earth's circumference is 50 × 5,000 = 250,000 stadia.",
+    err:"About ±10–15%. Most of the uncertainty is how long his stadion was (157.5 m vs 185 m). The angle and the distance were also rounded."},
+  mod:{text:"Satellite geodesy: GPS, laser ranging to satellites, gravity missions (GRACE). Mean radius is 6,371.0 km.",err:"Millimetres, better than 1 part in a billion."},
+  assume:["The Sun is far enough away that its rays are parallel","The Earth is a sphere","The Sun is exactly overhead at Syene (it was 0.36° off: Syene is just north of the Tropic)","Syene lies due south of Alexandria (it's actually about 3° east)","The overland distance between them is accurate"],
+  deps:"Nothing. This is the foundation; every rung above uses it."},
+ {id:"moon",short:"Moon",name:"Distance to the Moon",z:9.05,cam:pol(TRUE.moon*.5,40,EARTH),how:"Lunar parallax: from Earth's surface the Moon is slightly displaced compared with Earth's centre.",
+  from:EARTH,dir:40,key:"moon",trueV:TRUE.moon,
+  orig:{who:"Hipparchus",when:"c. 130 BC",v:4.15e8,lo:3.79e8,hi:4.28e8,
+    text:"Hipparchus used a solar eclipse that was total near the Hellespont but only 4/5 total at Alexandria. From the difference he got the Moon at 59–67 Earth radii (modern: 60.3).",
+    err:"About ±5–10%, plus any error in the Earth's radius, which it is measured in."},
+  mod:{text:"Lunar laser ranging: laser pulses reflected off the mirrors left by Apollo 11, 14, 15 and Lunokhod. Mean distance 384,400 km.",err:"About 1 mm in 384,400 km."},
+  assume:["Earth's radius is known (rung 1)","The two observations are simultaneous","The Moon's orbital motion is corrected for"],
+  deps:"Earth's radius: every lunar distance is measured in Earth radii."},
+ {id:"au",short:"Sun (AU)",name:"The Astronomical Unit",z:11.85,cam:[.62*AU,0],how:"Kepler gives the shape of the Solar System. A single parallax to Mars gives its size.",
+  from:EARTH,dir:180,key:"au",trueV:TRUE.au,
+  orig:{who:"Cassini & Richer",when:"1672",v:1.38e11,lo:1.25e11,hi:1.55e11,
+    text:"Cassini in Paris and Richer in Cayenne observed Mars against the same background stars at its close opposition. The parallax gave Mars's distance, and Kepler's third law converted it to 1 AU ≈ 138 million km.",
+    err:"About ±10%. The parallax was ~25″, close to the limit of what telescopes of the time could measure."},
+  mod:{text:"Radar ranging to Venus (from 1961) and spacecraft tracking. Fixed by the IAU in 2012 at exactly 149,597,870,700 m.",err:"Exact by definition; measured to a few metres before that."},
+  assume:["Kepler's laws hold, so the ratio of the Earth's and Mars's distances is known","The Paris–Cayenne baseline is known, which needs Earth's radius","The two observations are simultaneous and refraction is corrected"],
+  deps:"Earth's radius: the baseline between the two observatories is measured in Earth radii."},
+ {id:"star",short:"Stars",name:"Stellar parallax",z:17.25,cam:pol(TRUE.star*.5,82.32,EARTH),how:"Watch a nearby star shift against distant ones as the Earth goes around the Sun.",
+  from:EARTH,dir:82.32,key:"star",trueV:TRUE.star,
+  orig:{who:"Friedrich Bessel",when:"1838",v:10.3*LY,lo:9.6*LY,hi:11.1*LY,
+    text:"Over a year Bessel used a heliometer to measure 61 Cygni's position relative to two faint background stars. He found a parallax of 0.314″, the first accepted distance to a star.",
+    err:"He quoted about ±0.02″ (6%). The real value is 0.286″, so the star is about 10% farther than he found."},
+  mod:{text:"Gaia DR3 measured parallaxes for 1.5 billion stars. 61 Cygni A: 286.0 mas, i.e. 3.50 pc (11.4 ly).",err:"About 0.01% for 61 Cyg. Gaia reaches ~0.02 mas for bright stars."},
+  assume:["The AU is known (rung 3)","The background reference stars are effectively infinitely far away","The star's own motion through space has been modelled out"],
+  deps:"The AU, which is the baseline. An error in the AU scales every stellar distance."},
+ {id:"m31",short:"Cepheids",name:"Cepheid variables",z:22.55,cam:[M31[0]*.55,M31[1]*.55],how:"A Cepheid's pulsation period gives its true brightness. Comparing that with how bright it looks gives the distance.",
+  from:EARTH,dir:121.17,key:"m31",trueV:TRUE.m31,
+  orig:{who:"Edwin Hubble",when:"1925",v:285e3*PC,lo:250e3*PC,hi:320e3*PC,
+    text:"Hubble found Cepheids in the Andromeda 'nebula' and used Leavitt's 1912 period–luminosity law, as calibrated by Shapley, to place it ~900,000 ly away. That is far outside the Milky Way, so it had to be a separate galaxy.",
+    err:"Too close by a factor of ~2.7. The calibration mixed two different kinds of Cepheid. Baade found the mistake in 1952 and the size of the universe roughly doubled."},
+  mod:{text:"Cepheids, the tip of the red giant branch and eclipsing binaries agree on ≈ 765 kpc (2.5 million ly).",err:"About ±3%."},
+  assume:["Leavitt's law has been calibrated on Cepheids whose distances come from parallax (rung 4)","Dust extinction is corrected","The relation does not depend on the star's metallicity (only approximately true)","You are looking at the right type of Cepheid"],
+  deps:"Stellar parallax calibrates the zero point of Leavitt's law. Your parallax error passes straight through."},
+ {id:"sn",short:"Supernovae",name:"Type Ia supernovae",z:25.85,cam:[HOST[0]*.55,HOST[1]*.55],how:"White-dwarf explosions are standardizable candles: the faster one fades, the fainter it is at peak.",
+  from:EARTH,dir:12,key:"sn",trueV:TRUE.sn,
+  orig:{who:"Edwin Hubble (redshift)",when:"1929",v:60e6*PC,lo:50e6*PC,hi:75e6*PC,
+    text:"Before supernovae were usable, Hubble's 1929 law with H₀ ≈ 500 km/s/Mpc would have placed a galaxy at z = 0.1 only ~60 Mpc away. Phillips (1993) showed how to standardize Type Ia supernovae.",
+    err:"About 7× too close: the Cepheid error carried up the ladder into everything built on it."},
+  mod:{text:"Supernovae in galaxies that also host Cepheids or red giants are calibrated, then used in the Hubble flow (SH0ES, CCHP, Pantheon+). z = 0.1 is about 410–445 Mpc.",err:"About 5–7% per supernova. The H₀ derived from them is at ~1–2%."},
+  assume:["Type Ia supernovae have the same peak brightness everywhere once decline rate is corrected","Host galaxies are calibrated by Cepheids (rung 5)","Peculiar velocities are small compared with the cosmic expansion"],
+  deps:"The Cepheid distances to nearby supernova host galaxies, and through them everything below."},
+ {id:"cmb",short:"CMB",name:"The cosmic microwave background",z:27.2,cam:[0,0],how:"The early universe's sound waves set a standard ruler. Fit a cosmological model to the patterns in the CMB.",
+  from:EARTH,dir:-60,key:"cmb",trueV:TRUE.cmb,
+  orig:{who:"Penzias & Wilson",when:"1965",v:null,
+    text:"Found a uniform 3 K microwave glow while trying to remove noise from a radio antenna. At the time this gave a temperature, not a distance.",
+    err:"—"},
+  mod:{text:"Planck: last scattering is at comoving distance ≈ 14 Gpc (46 billion ly). In ΛCDM it gives H₀ = 67.4 ± 0.5 km/s/Mpc, while the ladder gives 73.0 ± 1.0. This is the Hubble tension.",err:"About 0.5%, but only if ΛCDM is correct."},
+  assume:["The ΛCDM model describes the universe","General relativity holds on the largest scales","Unlike the other rungs, this one does not use the ladder at all"],
+  deps:"Nothing on the ladder. That independence is why its disagreement matters."},
+];
+const CAMKEYS=[{z:6.3,c:EARTH},{z:7.35,c:EARTH},{z:9.05,c:RUNGS[1].cam},{z:11.85,c:RUNGS[2].cam},{z:13.6,c:[0,0]},{z:17.25,c:RUNGS[3].cam},{z:18.7,c:[0,0]},
+  {z:21.0,c:[GC[0]*.55,0]},{z:22.55,c:RUNGS[4].cam},{z:24.0,c:[0,0]},{z:25.85,c:RUNGS[5].cam},{z:27.6,c:[0,0]}];
+
+// ======================= formatting =======================
+const nf=(x,d=3)=>Number(x.toPrecision(d)).toLocaleString();
+function fmt(m){
+  if(m<2e3)return nf(m)+" m";
+  if(m<5e9)return nf(m/1e3)+" km";
+  if(m<5e14)return nf(m/AU)+" AU";
+  if(m<3e18)return nf(m/LY)+" light-years";
+  if(m<3e22)return nf(m/PC/1e3)+" kpc";
+  if(m<3e25)return nf(m/PC/1e6)+" Mpc";
+  return nf(m/LY/1e9)+" billion ly";
+}
+const pct=(a,b)=>{const p=(a/b-1)*100;return (p>=0?"+":"")+(Math.abs(p)<10?p.toFixed(1):p.toFixed(0))+"%";};
+
+// ======================= main canvas =======================
+const cv=document.getElementById("world"),cx=cv.getContext("2d");
+let VW,VH,DPR;
+function resize(){DPR=devicePixelRatio||1;const mob=innerWidth<=900;VW=mob?innerWidth:innerWidth-420;VH=mob?innerHeight*.48:innerHeight;
+  cv.style.width=VW+"px";cv.style.height=VH+"px";cv.width=VW*DPR;cv.height=VH*DPR;}
+addEventListener("resize",resize);resize();
+
+let z=7.55,zt=z,active=-1,camX=EARTH[0],camY=EARTH[1],tick=0;
+function camAt(zz){
+  for(let i=0;i<CAMKEYS.length-1;i++){const a=CAMKEYS[i],b=CAMKEYS[i+1];
+    if(zz<=b.z){const sa=10**a.z,sb=10**b.z,t=Math.min(1,Math.max(0,(10**zz-sa)/(sb-sa)));return[a.c[0]+(b.c[0]-a.c[0])*t,a.c[1]+(b.c[1]-a.c[1])*t];}}
+  return CAMKEYS[CAMKEYS.length-1].c;}
+let span=1,ppm=1;
+const sx=x=>VW/2+(x-camX)*ppm, sy=y=>VH/2-(y-camY)*ppm;
+const fade=(lo,hi,w=.6)=>Math.max(0,Math.min(1,(z-lo)/w,(hi-z)/w));
+
+function cloud(pts,a,col,size=1.2){if(a<=0)return;cx.fillStyle=col;
+  for(const p of pts){const X=sx(p[0]),Y=sy(p[1]);if(X<-2||Y<-2||X>VW+2||Y>VH+2)continue;cx.globalAlpha=a*p[2];cx.fillRect(X,Y,size,size);}cx.globalAlpha=1;}
+function body(p,r,col,minPx,glow){const X=sx(p[0]),Y=sy(p[1]),R=Math.max(minPx,r*ppm);if(X<-R||X>VW+R||Y<-R||Y>VH+R)return;
+  if(glow){const g=cx.createRadialGradient(X,Y,R*.3,X,Y,R*4);g.addColorStop(0,glow);g.addColorStop(1,"rgba(0,0,0,0)");cx.fillStyle=g;cx.beginPath();cx.arc(X,Y,R*4,0,7);cx.fill();}
+  const g=cx.createRadialGradient(X-R*.35,Y-R*.35,R*.1,X,Y,R);g.addColorStop(0,col[0]);g.addColorStop(1,col[1]);cx.fillStyle=g;cx.beginPath();cx.arc(X,Y,R,0,7);cx.fill();}
+// ---- real-looking bodies: orthographic projection of real surface maps, lit from the true Sun direction ----
+const TEXD={},SPH={};
+for(const k in TEX){const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const g=c.getContext("2d");g.drawImage(im,0,0);
+  TEXD[k]=g.getImageData(0,0,im.width,im.height);for(const id in SPH)delete SPH[id];};im.src=TEX[k];}
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm3=a=>{const l=Math.hypot(...a);return a.map(v=>v/l);};
+const ll3=(la,lo)=>[Math.cos(la*D2R)*Math.cos(lo*D2R),Math.cos(la*D2R)*Math.sin(lo*D2R),Math.sin(la*D2R)];
+// view centred on (lat, east lon) with the body's north pole at screen angle P (deg, counter-clockwise from up)
+function viewBasis(la,lo,P){const ez=ll3(la,lo),up=nrm3([-ez[2]*ez[0],-ez[2]*ez[1],1-ez[2]*ez[2]]),rt=cross3(up,ez),c=Math.cos(P*D2R),s=Math.sin(P*D2R);
+  return{ex:rt.map((v,i)=>c*v-s*up[i]),ey:up.map((v,i)=>c*v+s*rt[i]),ez};}
+// sun: unit vector toward the Sun in screen coords (x right, y up, z toward viewer)
+function renderSphere(key,N,B,sun,o={}){const c=document.createElement("canvas");c.width=c.height=N;const T=TEXD[key];if(!T)return c;
+  const g=c.getContext("2d"),img=g.createImageData(N,N),d=img.data,W=T.width,H=T.height,td=T.data,r=N/2;
+  for(let py=0;py<N;py++)for(let px=0;px<N;px++){const x=(px+.5-r)/r,y=-(py+.5-r)/r,q=x*x+y*y;if(q>1)continue;const z=Math.sqrt(1-q);
+    const vx=x*B.ex[0]+y*B.ey[0]+z*B.ez[0],vy=x*B.ex[1]+y*B.ey[1]+z*B.ez[1],vz=x*B.ex[2]+y*B.ey[2]+z*B.ez[2];
+    const u=Math.floor((Math.atan2(vy,vx)/Math.PI+1)/2*W)%W,v=Math.min(H-1,Math.floor((.5-Math.asin(clamp(vz,-1,1))/Math.PI)*H)),ti=(v*W+u)*4;
+    const L=x*sun[0]+y*sun[1]+z*sun[2];
+    let k=o.lommel?(L>0?2*L/(L+z+1e-3):0):Math.max(0,L);   // the Moon's dusty surface stays bright to the limb (Lommel–Seeliger)
+    k=k*.97+.02;const i=(py*N+px)*4;let R_=td[ti]*k,G=td[ti+1]*k,Bc=td[ti+2]*k;
+    if(o.atm){const f=Math.pow(1-z,2.2)*clamp(L+.25,0,1)*.85;R_+=(110-R_)*f;G+=(165-G)*f;Bc+=(255-Bc)*f;}
+    d[i]=R_;d[i+1]=G;d[i+2]=Bc;d[i+3]=255*clamp((1-Math.sqrt(q))*r*1.5,0,1);}
+  g.putImageData(img,0,0);return c;}
+// the Sun: limb darkening I(μ) = 1 − u(1 − μ), stronger in blue than red, so the limb is cooler and orange
+function renderSun(N){const c=document.createElement("canvas");c.width=c.height=N;const g=c.getContext("2d"),img=g.createImageData(N,N),d=img.data,r=N/2,U=[.47,.6,.76];
+  for(let py=0;py<N;py++)for(let px=0;px<N;px++){const x=(px+.5-r)/r,y=(py+.5-r)/r,q=x*x+y*y;if(q>1)continue;const mu=Math.sqrt(1-q),i=(py*N+px)*4;
+    d[i]=255*(1-U[0]*(1-mu));d[i+1]=246*(1-U[1]*(1-mu));d[i+2]=228*(1-U[2]*(1-mu));d[i+3]=255*clamp((1-Math.sqrt(q))*r*1.5,0,1);}
+  g.putImageData(img,0,0);return c;}
+function sphereImg(id,N,make){const k=id+N;return SPH[k]||(SPH[k]=make(N));}
+function sphere(p,r,minPx,id,make,glow){const X=sx(p[0]),Y=sy(p[1]),R=Math.max(minPx,r*ppm);if(X<-R||X>VW+R||Y<-R||Y>VH+R)return;
+  if(glow){const g=cx.createRadialGradient(X,Y,R*.3,X,Y,R*4);g.addColorStop(0,glow);g.addColorStop(1,"rgba(0,0,0,0)");cx.fillStyle=g;cx.beginPath();cx.arc(X,Y,R*4,0,7);cx.fill();}
+  const N=R<24?48:R<90?192:R<200?384:640;cx.drawImage(sphereImg(id,N,make),X-R,Y-R,2*R,2*R);}
+// Earth as in Eratosthenes' figure: June solstice of 240 BC (obliquity 23.73°), noon at Syene, Sun to the left, north up-left
+const EARTH_B=(()=>{const s=ll3(23.73,32.9),ex=s.map(v=>-v),P=(90+23.73)*D2R,ey=[0,0,1].map((v,i)=>(v-Math.cos(P)*ex[i])/Math.sin(P));return{ex,ey,ez:cross3(ex,ey)};})();
+// map view from above the ecliptic: the Moon's near side (lon 0) faces Earth
+const MOON_B={ex:[Math.cos(220*D2R),Math.cos(310*D2R),0],ey:[Math.sin(220*D2R),Math.sin(310*D2R),0],ez:[0,0,1]};
+// Mars from above the ecliptic (its pole is ≈ 27° from the ecliptic pole), and Mars from Earth on 1672 Oct 1 18h UT (JPL Horizons)
+const MARS_B=viewBasis(63,-135.6,0),MARS72_B=viewBasis(-22.45,-135.57,340.61);
+const MARS72_SUN=(()=>{const s=ll3(-25.0,-114.79),B=MARS72_B,d=a=>a[0]*s[0]+a[1]*s[1]+a[2]*s[2];return[d(B.ex),d(B.ey),d(B.ez)];})();
+const MK={sun:N=>renderSun(N),earth:N=>renderSphere("earth",N,EARTH_B,[-1,0,0],{atm:1}),moon:N=>renderSphere("moon",N,MOON_B,[-1,0,0],{lommel:1}),
+  mars:N=>renderSphere("mars",N,MARS_B,[-1,0,0]),mars72:N=>renderSphere("mars",N,MARS72_B,MARS72_SUN),moonNear:N=>renderSphere("moon",N,viewBasis(0,0,0),[-.25,.1,.96],{lommel:1})};
+function ring(c,r,col,a){if(a<=0)return;const R=r*ppm;if(R<3)return;cx.globalAlpha=a;cx.strokeStyle=col;cx.lineWidth=1;cx.beginPath();cx.arc(sx(c[0]),sy(c[1]),R,0,7);cx.stroke();cx.globalAlpha=1;}
+function label(p,text,a,dx=8,dy=-8,col="#c9c6bd"){if(a<=0)return;const X=sx(p[0]),Y=sy(p[1]);if(X<-50||X>VW+50||Y<-20||Y>VH+20)return;
+  cx.globalAlpha=a;cx.fillStyle=col;cx.font="12px system-ui";cx.fillText(text,X+dx,Y+dy);cx.globalAlpha=1;}
+
+function measure(r,V){ // the line for the active rung: modern, original, yours
+  const o=r.from,a=r.dir*D2R,u=[Math.cos(a),Math.sin(a)];
+  const P=d=>[sx(o[0]+u[0]*d),sy(o[1]+u[1]*d)];
+  const O=P(0),E=P(r.trueV);
+  const nx=-u[1],ny=-u[0]; // perpendicular in screen space (y flipped)
+  cx.save();
+  cx.strokeStyle="#6cc4ff";cx.lineWidth=2;cx.setLineDash([6,5]);cx.beginPath();cx.moveTo(O[0],O[1]);cx.lineTo(E[0],E[1]);cx.stroke();cx.setLineDash([]);
+  const tickAt=(d,col,txt,side,w=2)=>{const p=P(d);cx.strokeStyle=col;cx.lineWidth=w;cx.beginPath();cx.moveTo(p[0]-nx*9,p[1]-ny*9);cx.lineTo(p[0]+nx*9,p[1]+ny*9);cx.stroke();
+    cx.fillStyle=col;cx.font="600 12px system-ui";const tw=cx.measureText(txt).width;cx.fillText(txt,p[0]+nx*side*16-tw/2,p[1]+ny*side*16+4);};
+  if(r.orig.v){const a1=P(r.orig.lo),a2=P(r.orig.hi);cx.strokeStyle="rgba(242,166,74,.35)";cx.lineWidth=12;cx.beginPath();cx.moveTo(a1[0],a1[1]);cx.lineTo(a2[0],a2[1]);cx.stroke();
+    tickAt(r.orig.v,"#f2a64a",r.orig.who.split(" ")[0]+" "+r.orig.when.replace("c. ",""),1);}
+  tickAt(r.trueV,"#6cc4ff","modern",-1,3);
+  if(V[r.key]&&r.key!=="cmb"){const e=V.err[r.key],b1=P(V[r.key]*(1-e)),b2=P(V[r.key]*(1+e));cx.strokeStyle="rgba(255,255,255,.22)";cx.lineWidth=8;cx.beginPath();cx.moveTo(b1[0],b1[1]);cx.lineTo(b2[0],b2[1]);cx.stroke();tickAt(V[r.key],"#ffffff","you",-2.2,2);}
+  cx.restore();
+}
+
+function draw(){
+  tick++;z+=(zt-z)*.1;if(Math.abs(zt-z)<1e-4)z=zt;
+  span=10**z;ppm=VW/span;[camX,camY]=camAt(z);
+  const V=compute();
+  cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle="#05060a";cx.fillRect(0,0,VW,VH);
+  // backdrop: faint fixed sky
+  cx.fillStyle="#fff";for(let i=0;i<160;i++){const x=(i*9301%997)/997*VW,y=(i*4999%991)/991*VH;cx.globalAlpha=.08+.06*Math.sin(tick*.01+i);cx.fillRect(x,y,1,1);}cx.globalAlpha=1;
+
+  // large scale first
+  const cmbA=fade(25.9,99);
+  if(cmbA>0){const R=4.4e26*ppm;const g=cx.createRadialGradient(sx(0),sy(0),R*.97,sx(0),sy(0),R*1.04);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(.5,`rgba(255,140,80,${.35*cmbA})`);g.addColorStop(1,"rgba(0,0,0,0)");cx.fillStyle=g;cx.beginPath();cx.arc(sx(0),sy(0),R*1.05,0,7);cx.fill();
+    cloud(CMBRING,cmbA*.8,"#ffb27a",1.5);label([0,-4.5e26],"Cosmic microwave background — the edge of the observable universe",cmbA,-200,14,"#ffb27a");}
+  cloud(FARWEB,fade(25.2,99)*.55,"#8a96c0",1.1);
+  cloud(WEB,fade(23.3,99),"#b9c8ff",1.1);
+  {const a=fade(25.3,99);if(a>0){const R=300e6*PC*ppm;cx.globalAlpha=a*.6;cx.strokeStyle="#5a6380";cx.setLineDash([3,5]);cx.beginPath();cx.arc(sx(0),sy(0),R,0,7);cx.stroke();cx.setLineDash([]);cx.globalAlpha=1;
+    label([0,300e6*PC],"↑ real galaxies (2MRS) inside · illustrative structure outside",a,-150,-8,"#8a96c0");}}
+  label(VIRGO,"Virgo Cluster",fade(23.6,25.6));label(COMA,"Coma Cluster",fade(24.6,26.4));
+  label(HOST,"a supernova host galaxy, z = 0.1",fade(25,26.8),10,-10,"#fff");
+  cloud(LOCALG,fade(20.6,24.4),"#d9d2ff",1.2);
+  label(M31,"Andromeda (M31)",fade(21.2,24.8),14,-14);label(M33,"Triangulum (M33)",fade(21.6,23.6));
+  label(LMC,"Large Magellanic Cloud",fade(20.4,22.6));label(SMC,"Small Magellanic Cloud",fade(20.6,22.4),8,14);
+  cloud(MW,fade(19.2,24.2),"#e9e0c8",1.3);
+  label([GC[0],GC[1]-18e3*PC],"Milky Way",fade(21.4,23.4),-30,0);label(GC,"Galactic Centre",fade(19.6,21.6),8,-8,"#e9e0c8");
+  for(const[n,p]of ARM_LABELS)label(p,n,fade(19.8,21.4),6,-6,"#b8ad92");
+  {const a=fade(15.4,20.6);if(a>0)for(const p of NEAR){const X=sx(p[0]),Y=sy(p[1]);if(X<-2||Y<-2||X>VW+2||Y>VH+2)continue;cx.globalAlpha=a*p[2];cx.fillStyle=p[3];cx.fillRect(X,Y,p[4],p[4]);}cx.globalAlpha=1;}
+  for(const s of NAMED)label(s.p,s.n,fade(15.6+Math.log10(s.d),18.6+Math.log10(s.d)),6,-6,"#9aa1b0");
+  for(const s of NAMED){const a=fade(15,21);if(a){cx.fillStyle=`rgba(255,255,255,${a})`;cx.fillRect(sx(s.p[0])-1,sy(s.p[1])-1,2.5,2.5);}}
+  body(CYG,7e8,["#ffd9a8","#c47a2c"],2.5,"rgba(255,180,90,.35)");label(CYG,"61 Cygni",fade(15.4,19.6),8,-8,"#ffd9a8");
+  label([0,0],"Sun",fade(12.6,19.4),8,-8,"#ffe7a3");
+  // solar system
+  const ssA=fade(9.8,15.4);
+  ring([0,0],AU,"#3a5a8a",ssA);ring([0,0],1.524*AU,"#7a3a2a",ssA);ring([0,0],.723*AU,"#5a5a3a",ssA*.6);ring([0,0],5.2*AU,"#4a4a5a",ssA*.6);
+  ring(EARTH,TRUE.moon,"#555",fade(8,10.8));
+  sphere([0,0],6.96e8,z<15?3:1.5,"sun",MK.sun,"rgba(255,190,80,.5)");
+  sphere(MARS,3.39e6,2.5,"mars",MK.mars);label(MARS,"Mars",fade(10.4,14));
+  sphere(MOON,1.737e6,2,"moon",MK.moon);label(MOON,"Moon",fade(8,10.6));
+  sphere(EARTH,RE,2.5,"earth",MK.earth);label(EARTH,"Earth",fade(9.2,14.2),8,-8,"#9fd3ff");
+  // Syene / Alexandria on Earth
+  const eA=fade(6,8.4);if(eA){cx.save();cx.globalAlpha=eA;
+    // sunlight: parallel rays from the left, stopping where they meet the Earth
+    cx.strokeStyle="rgba(255,220,120,.35)";cx.lineWidth=1;for(let k=-6;k<=6;k++){const y=EARTH[1]+k*RE*.25;cx.beginPath();cx.moveTo(0,sy(y));cx.lineTo(sx(EARTH[0]-Math.sqrt(Math.max(0,RE*RE-(k*RE*.25)**2))),sy(y));cx.stroke();}
+    cx.fillStyle="rgba(255,220,120,.8)";cx.font="12px system-ui";cx.fillText("sunlight →",10,sy(EARTH[1])-RE*ppm*1.6);
+    // real positions of the two cities on the globe (same view as the rendered Earth)
+    const onGlobe=([la,lo])=>{const v=ll3(la,lo),B=EARTH_B,d=a=>a[0]*v[0]+a[1]*v[1]+a[2]*v[2];return[d(B.ex),d(B.ey)];};
+    const W=([x,y],k=1)=>[sx(EARTH[0]+x*RE*k),sy(EARTH[1]+y*RE*k)];
+    const sy_=onGlobe(SYENE_LL),al=onGlobe(ALEX_LL),C=W([0,0]),Rp=RE*ppm;
+    // radii to both cities and the angle between them at the centre (what the shadow measures)
+    cx.setLineDash([4,4]);cx.strokeStyle="rgba(255,255,255,.55)";for(const q of[sy_,al]){const e=W(q);cx.beginPath();cx.moveTo(C[0],C[1]);cx.lineTo(e[0],e[1]);cx.stroke();}cx.setLineDash([]);
+    // the line to the Sun's overhead point (straight toward the Sun) and the angle that the Alexandria shadow measures
+    const aA=Math.atan2(al[1],al[0]),shadowAng=ALEX_LL[0]-SUN_LAT,sep=ALEX_LL[0]-SYENE_LL[0];
+    cx.strokeStyle="rgba(255,220,120,.7)";cx.setLineDash([2,3]);cx.beginPath();cx.moveTo(C[0],C[1]);cx.lineTo(C[0]-Rp,C[1]);cx.stroke();cx.setLineDash([]);
+    cx.strokeStyle="#f2a64a";cx.lineWidth=1.5;cx.beginPath();cx.arc(C[0],C[1],Rp*.3,Math.PI,2*Math.PI-aA,false);cx.stroke();
+    T(cx,`shadow angle at Alexandria = ${shadowAng.toFixed(2)}° (Sun's direction → Alexandria)`,C[0]+8,C[1]-Rp*.14,"#f2a64a","12px system-ui");
+    T(cx,`Alexandria is ${sep.toFixed(2)}° north of Syene (and 3° west); the Sun was ${TROPIC_OFF.toFixed(2)}° from overhead at Syene`,C[0]+8,C[1]-Rp*.14+16,"#c9c6bd","11px system-ui");
+    // Syene: a deep well, lit to the bottom (the Sun is within its own half-degree width of the zenith)
+    {const[x,y]=sy_,n=Math.hypot(x,y),u=[x/n,y/n],t=[-u[1],u[0]],wl=.05,ww=.012,P=(r,s)=>W([u[0]*r+t[0]*s,u[1]*r+t[1]*s]);
+     cx.fillStyle="#2a2418";cx.beginPath();for(const[r,s2]of[[1,-ww*2],[1-wl,-ww*2],[1-wl,ww*2],[1,ww*2]]){const p=P(r,s2);cx.lineTo(p[0],p[1]);}cx.fill();
+     cx.fillStyle="#ffe08a";cx.beginPath();for(const[r,s2]of[[1.001,-ww],[1-wl*.95,-ww],[1-wl*.95,ww],[1.001,ww]]){const p=P(r,s2);cx.lineTo(p[0],p[1]);}cx.fill();
+     const l=P(1.02,0);T(cx,"Syene · well lit to the bottom",Math.max(6,l[0]-200),l[1]+18,"#fff","12px system-ui");}
+    // Alexandria: a vertical stick (exaggerated ×~400) and its noon shadow, cast by the same parallel rays
+    {const[x,y]=al,n=Math.hypot(x,y),u=[x/n,y/n],t=[-u[1],u[0]],H=.1,P=(r,s2)=>W([u[0]*r+t[0]*s2,u[1]*r+t[1]*s2]);
+     const tilt=Math.acos(-u[0]); // angle between the stick and the sunbeam direction (+x)
+     const shadow=H*Math.tan(Math.PI-tilt);const b=P(1,0),tp=P(1+H,0),sh=P(1,shadow);
+     cx.strokeStyle="rgba(0,0,0,.85)";cx.lineWidth=4;cx.beginPath();cx.moveTo(b[0],b[1]);cx.lineTo(sh[0],sh[1]);cx.stroke();
+     cx.strokeStyle="rgba(255,220,120,.9)";cx.lineWidth=1;cx.setLineDash([3,2]);const dx=sh[0]-tp[0],dy=sh[1]-tp[1],dl=Math.hypot(dx,dy);cx.beginPath();cx.moveTo(tp[0]-dx/dl*Rp*.25,tp[1]-dy/dl*Rp*.25);cx.lineTo(sh[0],sh[1]);cx.stroke();cx.setLineDash([]);
+     cx.strokeStyle="#fff";cx.lineWidth=2.5;cx.beginPath();cx.moveTo(b[0],b[1]);cx.lineTo(tp[0],tp[1]);cx.stroke();
+     T(cx,"Alexandria · stick casts a shadow",Math.max(6,tp[0]-220),tp[1]-10,"#fff","12px system-ui");
+     T(cx,"↕ 5,000 stadia overland",Math.max(6,(b[0]+W(sy_)[0])/2-150),(b[1]+W(sy_)[1])/2+4,"#c9c6bd","11px system-ui");}
+    cx.restore();}
+  // active rung measurement
+  if(active>=0)measure(RUNGS[active],V);
+
+  // HUD
+  document.getElementById("width").textContent="↔ "+fmt(span);
+  document.getElementById("widthsub").textContent="width of this view · 10^"+z.toFixed(1)+" m"+(z>14?" · distances true, directions = galactic longitude":"");
+  document.getElementById("zoom").value=z;
+  let best=0,bd=1e9;RUNGS.forEach((r,i)=>{const d=Math.abs(r.z-z);if(d<bd){bd=d;best=i;}});
+  if(best!==active){active=best;buildPanel();}
+  drawInstr(V);updateLadder(V);
+  requestAnimationFrame(draw);
+}
+
+// ======================= instruments: you take the measurement =======================
+const T=(c,s,x,y,col="#ebe8e0",f="12px system-ui")=>{c.fillStyle=col;c.font=f;c.fillText(s,x,y);};
+const LN=(c,a,b,d,e,col,lw=1.5,dash)=>{c.strokeStyle=col;c.lineWidth=lw;c.setLineDash(dash||[]);c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke();c.setLineDash([]);};
+const DS=(c,x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill();};
+const MONO="12px ui-monospace,Menlo,monospace";
+
+// A blink comparator: two exposures alternate; drag the crosshair onto where the object is in exposure B.
+function blink(o){
+  return {
+    h:230,
+    draw(c,w,h,t){
+      const ax=w*o.ax,ay=h*.5,cyc=Math.floor(t/.9),B=cyc%2===1;
+      if(o.field)o.field(c,w,h);
+      // reference ghost of exposure A
+      c.strokeStyle="rgba(108,196,255,.5)";c.setLineDash([3,3]);c.beginPath();c.arc(ax,ay,Math.max(5,o.objR),0,7);c.stroke();c.setLineDash([]);
+      let jx=0,jy=0;if(o.seeing){let q=cyc*7+3;const rr=()=>{q=(q*16807)%2147483647;return q/2147483647;};jx=(rr()-.5)*o.seeing;jy=(rr()-.5)*o.seeing;}
+      const bx=ax+o.trueShift*o.scale+jx,by=ay+jy;
+      const X=B?bx:ax,Y=B?by:ay;
+      if(o.img){const R=o.objR;c.drawImage(sphereImg(o.img,R*4>200?384:192,MK[o.img]),X-R,Y-R,2*R,2*R);}else{const g=c.createRadialGradient(X,Y,0,X,Y,Math.max(4,o.objR)*1.3);g.addColorStop(0,o.col);g.addColorStop(.75,o.col);g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.beginPath();c.arc(X,Y,Math.max(4,o.objR)*1.3,0,7);c.fill();}
+      // crosshair = your measurement
+      const cx_=ax+o.get()*o.mult*o.scale;
+      LN(c,cx_,ay-26,cx_,ay-8,"#fff",1.5);LN(c,cx_,ay+8,cx_,ay+26,"#fff",1.5);LN(c,cx_-26,ay,cx_-8,ay,"#fff",1.5);LN(c,cx_+8,ay,cx_+26,ay,"#fff",1.5);
+      LN(c,ax,ay+40,cx_,ay+40,"#f2a64a",1.5);LN(c,ax,ay+35,ax,ay+45,"#f2a64a",1.5);LN(c,cx_,ay+35,cx_,ay+45,"#f2a64a",1.5);
+      T(c,`shift = ${(o.get()*o.mult).toFixed(o.dp)}${o.unit}`,Math.min(ax,cx_),ay+60,"#f2a64a",MONO);
+      c.fillStyle=B?"#f2a64a":"#6cc4ff";c.font="600 11px system-ui";c.fillText(B?o.labB:o.labA,10,18);
+      T(c,o.fov,w-c.measureText(o.fov).width-14,h-10,"#686e7c","11px system-ui");
+      T(c,"drag the crosshair ✛",10,h-10,"#9aa1b0","11px system-ui");
+    },
+    drag(x,y,w){o.set(clamp((x-w*o.ax)/o.scale/o.mult,o.min,o.max));}
+  };
+}
+
+const INSTR={
+ earth:{h:240,
+  task:"At noon on the solstice, a 1 m stick at Alexandria casts a short shadow while wells at Syene are lit to the bottom. <b>Drag the white marker to where the shadow ends.</b> The edge is blurred because the Sun is half a degree wide, which is where your error comes from.",
+  draw(c,w,h,t,V){
+    const g0=h-46,gx=44,H=150,px=H/GNOMON,th=Math.atan(ALEX_SHADOW/GNOMON);
+    // left: the scene
+    LN(c,0,g0,w*.4,g0,"#5a4a32",2);
+    LN(c,gx,g0,gx,g0-H,"#fff",3);LN(c,gx-(g0-H)*Math.tan(th),0,gx+H*Math.tan(th),g0,"rgba(255,220,120,.8)",1.2,[4,3]);
+    c.fillStyle="rgba(0,0,0,.7)";c.fillRect(gx,g0-2,H*Math.tan(th),5);
+    T(c,"1 m",gx+6,g0-H/2,"#fff","11px system-ui");T(c,"sunlight",8,16,"#ffdc78","11px system-ui");
+    c.strokeStyle="#6cc4ff";c.strokeRect(gx-4,g0-10,H*Math.tan(th)+14,20);LN(c,gx+H*Math.tan(th)+10,g0-10,w*.44,22,"#6cc4ff",1,[2,3]);LN(c,gx+H*Math.tan(th)+10,g0+10,w*.44,h-50,"#6cc4ff",1,[2,3]);
+    // right: magnified ruler
+    const L=w*.44,Rr=w-10,s0=10,s1=15,X=s=>L+(s-s0)/(s1-s0)*(Rr-L),top=22,bot=h-50;
+    c.fillStyle="#2a2418";c.fillRect(L,top,Rr-L,bot-top);
+    const sIn=GNOMON*Math.tan(th-.265*D2R),sOut=GNOMON*Math.tan(th+.265*D2R);
+    const gr=c.createLinearGradient(X(sIn),0,X(sOut),0);gr.addColorStop(0,"rgba(0,0,0,.92)");gr.addColorStop(1,"rgba(0,0,0,0)");
+    c.fillStyle="rgba(0,0,0,.92)";c.fillRect(L,top+20,X(sIn)-L,bot-top-40);c.fillStyle=gr;c.fillRect(X(sIn),top+20,X(sOut)-X(sIn),bot-top-40);
+    for(let s=s0;s<=s1+1e-6;s+=.1){const big=Math.abs(s-Math.round(s))<.01,half=Math.abs(s*2-Math.round(s*2))<.02;LN(c,X(s),bot,X(s),bot-(big?14:half?9:4),"#c9b48a",1);if(big)T(c,s.toFixed(0)+" cm",X(s)-14,bot+14,"#c9b48a","11px system-ui");}
+    const m=X(S.shadow);LN(c,m,top,m,bot,"#fff",2);DS(c,m,top,5,"#fff");
+    T(c,"shadow (magnified ×20)",L+4,top-6,"#9aa1b0","11px system-ui");
+    T(c,`s = ${S.shadow.toFixed(2)} cm  →  θ = ${V.theta.toFixed(2)}°`,L,h-14,"#fff",MONO);
+  },
+  drag(x,y,w){const L=w*.44,Rr=w-10;if(x<L-10)return;S.shadow=clamp(10+(x-L)/(Rr-L)*5,10,15);}},
+ moon:{...blink({img:"moonNear",ax:.2,scale:2,trueShift:56.98,objR:31,col:"#d8d8d8",unit:"′",dp:1,mult:1,min:30,max:80,
+   labA:"EXPOSURE A · from where the Moon is overhead",labB:"EXPOSURE B · from where it is on the horizon",fov:"real stars: the Pleiades (HYG) · field ≈ 3°",
+   field:(c,w,h)=>{for(const[dx,dy,m]of SKY.moonField){const x=w*.62-dx*2,y=h*.5-dy*2;if(x<0||x>w||y<0||y>h)continue;DS(c,x,y,clamp(3.4-m*.33,.6,3),"rgba(205,220,255,.9)");}},
+   get:()=>S.pMoon,set:v=>S.pMoon=v}),
+   task:"Two observers one Earth radius apart photograph the Moon at the same moment against the same stars. The exposures blink back and forth. <b>Drag the crosshair onto the Moon's centre in exposure B.</b> The shift is the parallax p."},
+ au:{...blink({img:"mars72",ax:.18,scale:3,trueShift:23.06,objR:32,col:"#e5845a",unit:"″",dp:1,mult:1,min:8,max:45,seeing:10,
+   labA:"EXPOSURE A · Paris",labB:"EXPOSURE B · Cayenne (baseline scaled to 1 Earth radius)",fov:"real sky, 1672 Oct 1 18h UT · disc 21.6″",
+   // real stars around Mars's true position, 1672 Oct 1 18:00 UT (JPL Horizons), proper motions run back to 1672
+   field:(c,w,h)=>{const ax=w*.18,ay=h*.5;for(const[dx,dy,m,n]of SKY.marsField){const x=ax-dx*180,y=ay-dy*180;if(x<0||x>w||y<0||y>h)continue;DS(c,x,y,clamp(6-m*.6,.8,4),"#dfe6ff");if(n)T(c,`${n} · real, mag ${m.toFixed(1)}`,x-150,y-8,"#9aa1b0","11px system-ui");}},
+   get:()=>S.pMars,set:v=>S.pMars=v}),
+   task:"Mars at its close opposition, seen from two continents at once. The disc is about as wide as the shift and the air makes it wobble, which is why 1672 astronomers had about 10% errors. <b>Find the centre of Mars in exposure B.</b>"},
+ star:{...blink({ax:.2,scale:.2,trueShift:572,objR:4,col:"#ffd9a8",unit:" mas",dp:0,mult:2,min:150,max:450,seeing:22,
+   labA:"EXPOSURE A · January",labB:"EXPOSURE B · July (Earth on the far side of the Sun)",fov:"field ≈ 2″ · 1 mas = 1/1000″",
+   field:(c,w,h)=>{const S_=92,x0=w-S_-8,y0=26,k=S_/24;c.fillStyle="#05060a";c.fillRect(x0,y0,S_,S_);c.strokeStyle="#2c3346";c.lineWidth=1;c.strokeRect(x0,y0,S_,S_);
+     for(const[dx,dy,g,plx]of SKY.cygField){const x=x0+S_/2-dx*k,y=y0+S_/2-dy*k;if(x<x0||x>x0+S_||y<y0||y>y0+S_)continue;DS(c,x,y,clamp(3.2-(g-5)*.28,.5,3),plx>200?"#ffd9a8":"#cfd6ea");}
+     const ax=x0+S_/2-.865*k,ay=y0+S_/2-.232*k;c.strokeStyle="#f2a64a";c.strokeRect(ax-3,ay-3,6,6);
+     T(c,"real Gaia DR3 field, 24′",x0-2,y0+S_+12,"#9aa1b0","10px system-ui");T(c,"61 Cyg A+B",x0+2,y0+10,"#ffd9a8","10px system-ui");
+     T(c,"Zoomed to 2″: no other star is this close,",10,40,"#686e7c","11px system-ui");T(c,"so you measure against the field stars in the inset.",10,54,"#686e7c","11px system-ui");},
+   get:()=>S.pStar,set:v=>S.pStar=v}),
+   task:"Photograph 61 Cygni six months apart. Its own motion has already been removed. <b>Drag the crosshair onto the star in exposure B.</b> The whole shift is 2p because the baseline is the full 2 AU width of Earth's orbit."},
+ m31:{h:250,
+  task:"55 nights of brightness measurements of one variable star in Andromeda, taken at irregular times. <b>Adjust the period until the points fold into one clean curve.</b> That's how a Cepheid's period is actually found.",
+  draw(c,w,h,t,V){
+    const raw=[10,w-10,14,h*.32],fold=[10,w-10,h*.42,h-26];
+    const Ym=(m,b)=>b[2]+(m-(CEPH_OBS-.55))/1.1*(b[3]-b[2]);
+    T(c,"raw: brightness vs date",raw[0],raw[2]-2,"#686e7c","11px system-ui");
+    for(const[d,m]of CEPH_DATA)DS(c,raw[0]+d/320*(raw[1]-raw[0]),Ym(m,raw),1.8,"#c9c6bd");
+    LN(c,10,h*.37,w-10,h*.37,"#232838",1);
+    T(c,`folded on P = ${S.period.toFixed(2)} days (two cycles shown)`,fold[0],fold[2]-4,"#686e7c","11px system-ui");
+    const pts=CEPH_DATA.map(([d,m])=>[(d/S.period)%1,m]);
+    for(const[p,m]of pts)for(const k of[0,1])DS(c,fold[0]+(p+k)/2*(fold[1]-fold[0]),Ym(m,fold),2.2,"#ffd9a8");
+    const srt=[...pts].sort((a,b)=>a[0]-b[0]);let sc=0;for(let i=1;i<srt.length;i++)sc+=(srt[i][1]-srt[i-1][1])**2;sc=Math.sqrt(sc/srt.length);
+    const q=clamp(1-(sc-.07)/.4,0,1);
+    T(c,"messiness",w-150,h-8,"#9aa1b0","11px system-ui");c.fillStyle="#232838";c.fillRect(w-92,h-17,80,8);c.fillStyle=q>.85?"#6cc4ff":q>.5?"#f2a64a":"#ff6b6b";c.fillRect(w-92,h-17,80*(1-q)+3,8);
+    T(c,q>.85?"clean fold ✓":"keep tuning",10,h-8,q>.85?"#6cc4ff":"#9aa1b0","11px system-ui");
+  }},
+ sn:{h:240,
+  task:"Nightly photometry of a supernova in a galaxy at z = 0.1. <b>Fit the template curve to the data:</b> one slider sets the peak brightness and the other sets how fast it fades. The fit quality meter shows how well it matches.",
+  draw(c,w,h,t,V){
+    const L=40,R=w-12,Tp=18,B=h-34,X=d=>L+(d+12)/54*(R-L),Y=m=>Tp+(m-18.5)/3.0*(B-Tp);
+    LN(c,L,B,R,B,"#2a3040",1);LN(c,L,Tp,L,B,"#2a3040",1);
+    for(let m=19;m<=21;m++){T(c,m.toFixed(0),L-22,Y(m)+4,"#686e7c","11px system-ui");}
+    T(c,"days from peak →",R-96,h-14,"#686e7c","11px system-ui");T(c,"fainter ↓",L+4,Tp+10,"#686e7c","11px system-ui");
+    c.strokeStyle="#c9b8ff";c.lineWidth=2;c.beginPath();for(let d=-12;d<=42;d+=.5){const x=X(d),y=Y(S.mSN+snTemplate(d,S.dm15));d===-12?c.moveTo(x,y):c.lineTo(x,y);}c.stroke();
+    LN(c,X(0),Y(S.mSN),X(15),Y(S.mSN),"#3a3f50",1,[2,2]);LN(c,X(15),Y(S.mSN),X(15),Y(S.mSN+S.dm15),"#f2a64a",2);T(c,"Δm₁₅",X(15)+4,Y(S.mSN+S.dm15/2),"#f2a64a","11px system-ui");
+    let chi=0;for(const[d,m]of SN_DATA){chi+=((m-S.mSN-snTemplate(d,S.dm15))/.06)**2;LN(c,X(d),Y(m-.06),X(d),Y(m+.06),"#9aa1b0",1);DS(c,X(d),Y(m),2.4,"#fff");}
+    chi/=SN_DATA.length;const q=clamp(1-(chi-1)/8,0,1);
+    T(c,`χ²/N = ${chi.toFixed(1)}`,R-100,Tp+4,q>.8?"#6cc4ff":"#f2a64a",MONO);
+  }},
+ cmb:{h:250,
+  task:"42 supernovae, each placed at the distance <b>your</b> ladder gives it. <b>Drag in the plot to fit a line through the origin.</b> Its slope is the Hubble constant H₀. Then compare it with the CMB.",
+  draw(c,w,h,t,V){
+    const D=HUB_DATA.map(([d,v])=>[d*V.k2,v]),dMax=Math.max(...D.map(p=>p[0]))*1.1,vMax=45000;
+    const L=46,R=w-12,Tp=14,B=h-30,X=d=>L+d/dMax*(R-L),Y=v=>B-v/vMax*(B-Tp);
+    LN(c,L,B,R,B,"#2a3040",1);LN(c,L,Tp,L,B,"#2a3040",1);
+    const line=(H,col,lab,dash)=>{const d=Math.min(dMax,vMax/H);LN(c,X(0),Y(0),X(d),Y(H*d),col,1.4,dash);if(lab)T(c,lab,X(d)-60,Y(H*d)+(d<dMax?14:-6),col,"11px system-ui");};
+    line(67.4,"rgba(108,196,255,.8)",dMax>700?"Planck 67.4":"",[4,3]);line(73,"rgba(201,184,255,.8)",dMax>700?"SH0ES 73.0":"",[4,3]);
+    for(const[d,v]of D)DS(c,X(d),Y(v),2.4,"#ffd9a8");
+    line(V.H0,"#fff","",null);
+    T(c,`your distance (Mpc) →  max ${nf(dMax,3)}`,R-190,h-12,"#686e7c","11px system-ui");T(c,"recession velocity ↑",L+4,Tp+10,"#686e7c","11px system-ui");
+    T(c,`slope H₀ = ${V.H0.toFixed(1)}`,L+8,Tp+28,"#fff",MONO);
+  },
+  drag(x,y,w,h){const V=compute();const D=HUB_DATA.map(([d])=>d*V.k2),dMax=Math.max(...D)*1.1;const L=46,R=w-12,Tp=14,B=h-30;
+    const d=(x-L)/(R-L)*dMax,v=(B-y)/(B-Tp)*45000;if(d>1&&v>0)S.H0fit=clamp(v/d,10,2000);}},
+};
+
+// controls under each instrument (fine-tuning + switches)
+const CTRL={
+ earth:[{k:"shadow",l:"Shadow length (fine-tune)",min:10,max:15,st:.01,f:v=>v.toFixed(2)+" cm"},
+   {chips:"distKm",l:"Syene → Alexandria is 5,000 stadia. But which stadion?",opts:[["Egyptian 157.5 m",787.5],["Attic 185 m",925],["modern survey",790.6]]}],
+ moon:[{k:"pMoon",l:"Parallax p (fine-tune)",min:30,max:80,st:.01,f:v=>v.toFixed(2)+"′"}],
+ au:[{k:"pMars",l:"Parallax p (fine-tune)",min:8,max:45,st:.01,f:v=>v.toFixed(2)+"″"}],
+ star:[{k:"pStar",l:"Parallax p (fine-tune)",min:150,max:450,st:.5,f:v=>v.toFixed(1)+" mas"}],
+ m31:[{k:"period",l:"Trial period",min:20,max:45,st:.02,f:v=>v.toFixed(2)+" days"}],
+ sn:[{k:"mSN",l:"Peak apparent magnitude",min:17.8,max:19.8,st:.01,f:v=>v.toFixed(2)},{k:"dm15",l:"Decline in 15 days, Δm₁₅",min:.7,max:1.7,st:.01,f:v=>v.toFixed(2)+" mag"}],
+ cmb:[{btn:"fit",l:"Least-squares fit"}]
+};
+const WHATIF={
+ earth:[{note:V=>`<b>Flat-Earth test:</b> on a flat Earth, the same two shadows would mean a <i>nearby</i> Sun at a height of d ÷ tan θ = <b>${nf(S.distKm/Math.tan(V.theta*D2R),3)} km</b>. Two cities can't tell the difference. Eratosthenes needed the parallel-rays assumption, which comes from Aristarchus's argument that the Sun is very far away.`}],
+ moon:[{note:V=>`Your Earth radius is ${pct(V.R,TRUE.R)} off, so this distance is too: the Moon's distance comes out <b>${nf(V.moon/V.R,3)} Earth radii</b>, and that part is correct whatever you got for R.`}],
+ au:[{note:V=>`Kepler's laws give every planetary distance as a ratio. This one measurement fixes the scale of the whole Solar System: Venus at ${nf(.723*V.au/1e9,3)} million km, Jupiter at ${nf(5.2*V.au/1e9,3)} million km.`}],
+ star:[{note:V=>`Your AU sets the baseline, so it scales <i>every</i> stellar distance by ×${(V.au/TRUE.au).toFixed(3)}. 61 Cygni wasn't picked at random: Bessel chose it because it moves fast across the sky (5″ a year), which suggested it was close.`}],
+ earth:[{t:"tropic",l:"Correct for Syene being 0.36° north of the Tropic",tip:"In 240 BC the noon Sun on the solstice was overhead at 23.73° N, but Syene is at 24.09° N. So the shadow at Alexandria measures 7.47°, not the 7.11° between the two cities. Eratosthenes assumed the Sun was exactly overhead."}],
+ m31:[{t:"dust",l:"Correct for dust (0.5 mag of dimming)",tip:"Dust makes the star look fainter, so without the correction it seems farther away."},
+      {t:"mix",l:"Use the 1925 calibration (Type I and Type II Cepheids mixed up)",tip:"Shapley calibrated Leavitt's law partly with the fainter Type II Cepheids. Hubble's distances inherited that error."}],
+ sn:[{note:V=>`Your Cepheid calibration scales this distance by ×${V.k2.toFixed(3)}. A 1% error in Earth's radius in 240 BC still ends up in the distance to a galaxy a billion light-years away.`}],
+ cmb:[{note:V=>`Age of the universe ≈ 1/H₀ ≈ <b>${(977.8/V.H0).toFixed(1)} billion years</b> (roughly; the exact value depends on the model). ${V.H0>150?"That's younger than the oldest stars, which is how astronomers knew in the 1930s–50s that the ladder was broken.":""}`}],
+};
+const CALC={
+ earth:V=>`θ = atan(s ÷ 1 m) = atan(${S.shadow.toFixed(2)} ÷ 100)${S.tropic?` − ${TROPIC_OFF.toFixed(2)}° (Sun not quite overhead at Syene)`:""} = <b>${V.theta.toFixed(2)}°</b>
+circumference = 360° ÷ θ × d = ${(360/V.theta).toFixed(1)} × ${nf(S.distKm,4)} km = ${nf(360/V.theta*S.distKm,4)} km
+R = circumference ÷ 2π = <b class="you">${nf(V.R/1e3,4)} km</b>`,
+ moon:V=>`d = R ÷ sin p
+  = ${nf(V.R/1e3,4)} km ÷ sin(${S.pMoon.toFixed(2)}′)
+  = ${nf(V.R/1e3,4)} km × ${(1/Math.sin(S.pMoon/60*D2R)).toFixed(2)} = <b class="you">${nf(V.moon/1e3,4)} km</b>`,
+ au:V=>`d(Mars) = R ÷ tan p = ${nf(V.R/1e3,4)} km ÷ tan(${S.pMars.toFixed(2)}″) = ${nf(V.dMars/1e9,3)} million km
+Kepler: Earth–Mars at this opposition = 0.381 AU
+1 AU = ${nf(V.dMars/1e9,3)} ÷ 0.381 = <b class="you">${nf(V.au/1e9,4)} million km</b>`,
+ star:V=>`p = shift ÷ 2 = ${(2*S.pStar).toFixed(0)} ÷ 2 = ${S.pStar.toFixed(1)} mas
+d = 1 AU ÷ tan p = ${(1000/S.pStar).toFixed(3)} × (your AU ÷ true AU) parsecs
+  = <b class="you">${(V.star/PC).toFixed(2)} pc = ${(V.star/LY).toFixed(2)} ly</b>`,
+ m31:V=>`Leavitt: M = −2.43 (log P − 1) − 4.05${S.mix?" + 2.14 <span class='orig'>(1925 calib.)</span>":""}
+  = −2.43 (${Math.log10(S.period).toFixed(3)} − 1) − 4.05${S.mix?" + 2.14":""} = <b>${V.Mc.toFixed(2)}</b>
+m = ${CEPH_OBS.toFixed(2)} observed${S.dust?` − ${DUST} dust = ${V.m0.toFixed(2)}`:" <span class='orig'>(dust ignored)</span>"}
+d = 10^((m − M + 5) ÷ 5) pc × ${V.k1.toFixed(3)} <span style="color:var(--dim)">(your parallax calibration)</span>
+  = <b class="you">${nf(V.m31/PC/1e3,3)} kpc = ${nf(V.m31/LY/1e6,3)} million ly</b>`,
+ sn:V=>`Phillips: M = −19.3 + 0.78 (Δm₁₅ − 1.1) = <b>${V.Ms.toFixed(2)}</b>
+distance modulus m − M = ${S.mSN.toFixed(2)} − (${V.Ms.toFixed(2)}) = ${(S.mSN-V.Ms).toFixed(2)}
+d = 10^((m − M + 5) ÷ 5) pc × ${V.k2.toFixed(3)} <span style="color:var(--dim)">(your Cepheid calibration)</span>
+  = <b class="you">${nf(V.sn/PC/1e6,3)} Mpc = ${nf(V.sn/LY/1e9,3)} billion ly</b>`,
+ cmb:V=>`v = H₀ × d  →  H₀ = slope of your fitted line
+H₀ = <b class="you">${V.H0.toFixed(1)} ± ${(V.H0*V.err.H0).toFixed(1)} km/s/Mpc</b>
+CMB (Planck, ΛCDM): <span class="mod">67.4 ± 0.5</span>   Ladder (SH0ES): <span style="color:#c9b8ff">73.0 ± 1.0</span>`,
+};
+const QUIZ={
+ earth:{q:"Eratosthenes' method only works if one assumption holds. Which?",o:["The Earth rotates once a day","The Sun's rays reach Earth parallel to each other","Syene is on the equator"],a:1,why:"If the rays weren't parallel (a nearby Sun), the same shadow angles could come from a flat Earth. Look at the flat-Earth test above."},
+ moon:{q:"Your Earth radius is 10% too big. What happens to your Moon distance?",o:["It comes out 10% too big","Nothing, since parallax doesn't use R","It comes out 10% too small"],a:0,why:"d = R ÷ sin p, so any error in R passes straight through. This is the first place an error carries up the ladder."},
+ au:{q:"Why did one Mars parallax give the size of the whole Solar System?",o:["Mars is the closest planet","Kepler's laws already gave every distance as a ratio; only the scale was missing","Light-travel times were already known"],a:1,why:"Kepler's third law (T² ∝ a³) gives relative distances from orbital periods alone. One distance in kilometres fixes them all."},
+ star:{q:"Parallax gets harder farther away because:",o:["The shift gets smaller in proportion to distance","Distant stars are moving faster","The AU changes over the year"],a:0,why:"p = 1/d. At 1,000 pc the shift is 1 mas, which is why Gaia had to go to space."},
+ m31:{q:"You forget to correct for dust. Your distance to Andromeda comes out…",o:["Too far","Too close","Unchanged"],a:0,why:"Dust makes the star look fainter, and fainter looks farther. Switch the dust correction off and watch the ladder strip."},
+ sn:{q:"A Type Ia supernova that fades unusually fast is intrinsically…",o:["Brighter than average","Fainter than average","The same as all the others"],a:1,why:"That's the Phillips relation. Without that correction supernovae scatter by about 40% in brightness; with it, about 7%."},
+ cmb:{q:"Why does the CMB value of H₀ matter so much to the ladder?",o:["It was calibrated with Cepheids","It doesn't use any rung of the ladder, so it is an independent check","It is more recent"],a:1,why:"Two independent methods disagree by about 5σ. Either there is an unknown systematic error somewhere on the ladder, or ΛCDM is missing physics."},
+};
+
+const ic=()=>document.getElementById("instr");
+function drawInstr(V){
+  const el=ic();if(!el)return;const w=el.clientWidth,h=el.clientHeight;
+  if(el.width!==Math.round(w*DPR)||el.height!==Math.round(h*DPR)){el.width=Math.round(w*DPR);el.height=Math.round(h*DPR);}
+  const c=el.getContext("2d");c.setTransform(DPR,0,0,DPR,0,0);c.clearRect(0,0,w,h);
+  INSTR[RUNGS[active].id].draw(c,w,h,performance.now()/1000,V);
+}
+
+// ======================= panel =======================
+function buildPanel(){
+  const r=RUNGS[active],P=document.getElementById("panel"),I=INSTR[r.id],qz=QUIZ[r.id];
+  const ctl=(CTRL[r.id]||[]).map(c=>{
+    if(c.chips)return `<div class="ctl"><label>${c.l}</label><div class="chips">${c.opts.map(o=>`<button data-chip="${c.chips}" data-v="${o[1]}">${o[0]}</button>`).join("")}</div></div>`;
+    if(c.btn)return `<div class="ctl"><button data-btn="${c.btn}">${c.l}</button> <span style="font-size:12px;color:var(--dim)">or drag the line yourself</span></div>`;
+    return `<div class="ctl"><label>${c.l}<b id="v_${c.k}"></b></label><input type="range" data-k="${c.k}" min="${c.min}" max="${c.max}" step="${c.st}" value="${S[c.k]}"></div>`;}).join("");
+  const wi=(WHATIF[r.id]||[]).map(x=>x.t?`<label class="sw"><input type="checkbox" data-t="${x.t}" ${S[x.t]?"checked":""}><span>${x.l}<small>${x.tip}</small></span></label>`:`<p class="wnote" data-note="1"></p>`).join("");
+  P.innerHTML=`<div class="kick">Rung ${active+1} of ${RUNGS.length}</div><h2>${r.name}</h2><div class="how">${r.how}</div>
+   <div class="step"><span>1</span>Measure it yourself</div><p class="task">${I.task}</p>
+   <canvas id="instr" style="height:${I.h}px"></canvas>${ctl}
+   <div class="step"><span>2</span>Do the maths</div><pre id="calc"></pre>
+   <div class="step"><span>3</span>Compare with the experts</div><div id="result"></div>
+   <div class="step"><span>4</span>What if…</div><div id="whatif">${wi}</div>
+   <div class="step"><span>5</span>Check yourself</div><div class="quiz"><p>${qz.q}</p>${qz.o.map((o,i)=>`<button data-q="${i}">${o}</button>`).join("")}<p class="why" id="why"></p></div>
+   <details><summary>First measurement — ${r.orig.who}, ${r.orig.when}</summary>${r.orig.v?`<p class="val orig">${fmt(r.orig.v)} <span style="color:var(--dim);font-weight:400">(${pct(r.orig.v,r.trueV)} vs modern)</span></p>`:""}<p>${r.orig.text}</p><p><b class="orig">Error bars:</b> ${r.orig.err}</p></details>
+   <details><summary>Modern measurement</summary><p class="val mod">${fmt(r.trueV)}</p><p>${r.mod.text}</p><p><b class="mod">Error bars:</b> ${r.mod.err}</p></details>
+   <details><summary>Assumptions</summary><ul>${r.assume.map(a=>`<li>${a}</li>`).join("")}</ul></details>
+   <details><summary>Depends on</summary><p>${r.deps}</p></details>
+   <div id="presets"><span>Reset all rungs to:</span><button data-p="h">historical readings</button><button data-p="m">modern readings</button></div>`;
+  P.querySelectorAll("input[type=range]").forEach(e=>e.oninput=()=>{S[e.dataset.k]=+e.value;refresh();});
+  P.querySelectorAll("[data-t]").forEach(e=>e.onchange=()=>{S[e.dataset.t]=e.checked;refresh();});
+  P.querySelectorAll("[data-chip]").forEach(e=>e.onclick=()=>{S[e.dataset.chip]=+e.dataset.v;syncInputs();refresh();});
+  P.querySelectorAll("[data-btn]").forEach(e=>e.onclick=()=>{S.H0fit=null;refresh();});
+  P.querySelectorAll("[data-p]").forEach(e=>e.onclick=()=>{S={...(e.dataset.p==="h"?HIST:MODERN)};syncInputs();refresh();});
+  P.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{const ok=+b.dataset.q===qz.a;
+    P.querySelectorAll("[data-q]").forEach(x=>x.classList.toggle("right",+x.dataset.q===qz.a&&ok));b.classList.toggle("wrong",!ok);
+    document.getElementById("why").innerHTML=(ok?"<b class='mod'>Right.</b> ":"<b style='color:var(--bad)'>Not quite.</b> ")+qz.why;});
+  const el=ic();let dragging=false;
+  const pos=e=>{const b=el.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top,b.width,b.height];};
+  if(I.drag){el.style.cursor="crosshair";
+    el.onpointerdown=e=>{dragging=true;el.setPointerCapture(e.pointerId);I.drag(...pos(e));syncInputs();refresh();};
+    el.onpointermove=e=>{if(!dragging)return;I.drag(...pos(e));syncInputs();refresh();};
+    el.onpointerup=()=>dragging=false;}
+  P.scrollTop=0;refresh();
+}
+function syncInputs(){document.querySelectorAll("#panel input[type=range]").forEach(e=>e.value=S[e.dataset.k]);document.querySelectorAll("#panel [data-t]").forEach(e=>e.checked=S[e.dataset.t]);}
+function refresh(){
+  const r=RUNGS[active],V=compute();
+  (CTRL[r.id]||[]).forEach(c=>{if(c.k){const el=document.getElementById("v_"+c.k);if(el)el.textContent=c.f(S[c.k]);}});
+  document.querySelectorAll("[data-chip]").forEach(b=>b.classList.toggle("on",Math.abs(+b.dataset.v-S[b.dataset.chip])<.01));
+  document.getElementById("calc").innerHTML=CALC[r.id](V);
+  const n=document.querySelector("[data-note]");if(n)n.innerHTML=WHATIF[r.id].find(x=>x.note).note(V);
+  const res=document.getElementById("result");
+  const key=r.id==="cmb"?"H0":r.key,y=V[key],truth=r.id==="cmb"?null:r.trueV,e=V.err[key];
+  const bar=(lo,hi,mid,col)=>`<div class="ebar"><i style="left:${lo}%;width:${Math.max(.8,hi-lo)}%;background:${col}33;border-color:${col}"></i><b style="left:${mid}%;background:${col}"></b></div>`;
+  if(r.id==="cmb"){
+    const X=h=>clamp((h-40)/(Math.max(110,y*(1+e)*1.1)-40)*100,0,100);
+    res.innerHTML=`<div class="row"><span>You</span><span class="you">${y.toFixed(1)} ± ${(y*e).toFixed(1)}</span></div>${bar(X(y*(1-e)),X(y*(1+e)),X(y),"#ffffff")}
+     <div class="row"><span>Distance ladder (SH0ES)</span><span style="color:#c9b8ff">73.0 ± 1.0</span></div>${bar(X(72),X(74),X(73),"#c9b8ff")}
+     <div class="row"><span>CMB (Planck)</span><span class="mod">67.4 ± 0.5</span></div>${bar(X(66.9),X(67.9),X(67.4),"#6cc4ff")}
+     <div class="note">${Math.abs(y-70)/(y*e)<1?"Your error bar is too wide to decide the tension. Professionals got theirs down to ~1%.":"Your value is more than 1σ away from both, so something in your ladder is off. Look at the strip at the bottom left to find the rung."}</div>`;return;}
+  const off=y/truth-1,col=Math.abs(off)<.02?"var(--mod)":Math.abs(off)<.15?"var(--orig)":"var(--bad)";
+  const lo=Math.min(y*(1-e),truth,r.orig.lo||truth)*.92,hi=Math.max(y*(1+e),truth,r.orig.hi||truth)*1.08,X=v=>(v-lo)/(hi-lo)*100;
+  const within=Math.abs(off)<=e;
+  res.innerHTML=`<div class="row"><span>You</span><span class="you">${fmt(y)} ± ${Math.round(e*100)}%</span></div>${bar(X(y*(1-e)),X(y*(1+e)),X(y),"#ffffff")}
+   ${r.orig.v?`<div class="row"><span>${r.orig.who}, ${r.orig.when}</span><span class="orig">${fmt(r.orig.v)}</span></div>${bar(X(r.orig.lo),X(r.orig.hi),X(r.orig.v),"#f2a64a")}`:""}
+   <div class="row"><span>Modern</span><span class="mod">${fmt(truth)}</span></div>${bar(X(truth),X(truth),X(truth),"#6cc4ff")}
+   <div class="row" style="margin-top:6px"><span>Your error</span><span style="color:${col}">${pct(y,truth)} ${within?"· inside your error bar ✓":"· outside your error bar ✗"}</span></div>
+   <div class="note">Your ±${Math.round(e*100)}% = your own precision here (±${Math.round(OWN[key]*100)}%) combined with what you inherited from the rungs below.</div>`;
+}
+
+// ======================= ladder strip =======================
+const lad=document.getElementById("ladder");
+lad.innerHTML=RUNGS.map((r,i)=>(i?`<div class="link"></div>`:"")+`<div class="node" data-i="${i}"><div class="er" id="er${i}"></div><div class="dot"></div><div class="nm">${r.short}</div></div>`).join("");
+lad.querySelectorAll(".node").forEach(n=>n.onclick=()=>go(+n.dataset.i));
+function updateLadder(V){
+  RUNGS.forEach((r,i)=>{const e=document.getElementById("er"+i);let txt,off;
+    if(r.id==="cmb"){txt="H₀ "+V.H0.toFixed(0);off=V.H0/70-1;}else{off=V[r.key]/r.trueV-1;txt=pct(V[r.key],r.trueV);}
+    e.textContent=txt;e.style.color=Math.abs(off)<.02?"var(--mod)":Math.abs(off)<.15?"var(--orig)":"var(--bad)";
+    lad.children[i*2].classList.toggle("on",i===active);});
+}
+
+// ======================= input =======================
+const go=i=>{zt=RUNGS[Math.max(0,Math.min(RUNGS.length-1,i))].z;hideHint();};
+const clampZ=v=>Math.max(6.3,Math.min(27.6,v));
+const hideHint=()=>document.getElementById("hint").style.opacity=0;
+cv.addEventListener("wheel",e=>{e.preventDefault();zt=clampZ(zt+e.deltaY*.0022);hideHint();},{passive:false});
+let dragY=null;cv.addEventListener("pointerdown",e=>{dragY=e.clientY;cv.setPointerCapture(e.pointerId);});
+cv.addEventListener("pointermove",e=>{if(dragY==null)return;zt=clampZ(zt+(e.clientY-dragY)*.012);dragY=e.clientY;hideHint();});
+cv.addEventListener("pointerup",()=>dragY=null);
+document.getElementById("zoom").oninput=e=>{zt=z=+e.target.value;hideHint();};
+document.getElementById("next").onclick=()=>go(active+(zt>RUNGS[active].z+.05?1:(Math.abs(zt-RUNGS[active].z)<.05?1:0)));
+document.getElementById("prev").onclick=()=>go(active-(zt<RUNGS[active].z-.05?0:1));
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"&&e.target.type==="range")return;
+  if(e.key==="ArrowRight")document.getElementById("next").click();if(e.key==="ArrowLeft")document.getElementById("prev").click();});
+draw();
+</script>
+</body>
+</html>
