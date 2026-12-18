@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How Far? — The Cosmic Distance Ladder</title>
+<title>How Far? - The Cosmic Distance Ladder</title>
+<meta name="description" content="An interactive zoom from the size of the Earth to the edge of the observable universe. At each rung you take the measurement yourself, do the maths, and compare with the historical and modern values.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305060a'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%236cc4ff'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' fill='none' stroke='%23f2a64a' stroke-width='1.6' transform='rotate(-25 16 16)'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="sqrtNOT">
+<meta property="og:title" content="How Far? - The Cosmic Distance Ladder">
+<meta property="og:description" content="Zoom from the Earth to the edge of the observable universe, taking each measurement yourself and seeing how your errors carry up the ladder.">
+<meta property="og:url" content="https://sqrtnot.github.io/cosmic-distance-ladder/">
+<meta property="og:image" content="https://sqrtnot.github.io/og/cosmic-distance-ladder.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root{--bg:#05060a;--panel:#0d1017;--line:#232838;--fg:#ebe8e0;--dim:#868c9a;--mod:#6cc4ff;--orig:#f2a64a;--you:#ffffff;--bad:#ff6b6b;
         --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;}
@@ -66,10 +75,13 @@
   .quiz button{display:block;width:100%;text-align:left;margin:4px 0}
   .quiz button.right{border-color:var(--mod);color:var(--mod)} .quiz button.wrong{border-color:var(--bad);color:var(--bad)}
   .quiz .why{color:#cfcbc2;margin-top:6px}
+  #credits a{pointer-events:auto;color:#9aa1b0}
   @media (max-width:900px){
     #panel{top:auto;left:0;width:auto;height:52vh;border-left:0;border-top:1px solid var(--line)}
     #ladder,#ladderTitle{display:none}
-    #bottom{bottom:calc(52vh + 10px)}
+    #bottom{bottom:calc(52vh + 54px)}
+    #hint{display:none}
+    #credits{bottom:calc(52vh + 4px)!important;right:10px}
     #zoom{width:40vw}
   }
 </style>
@@ -78,11 +90,11 @@
 <canvas id="world"></canvas>
 <div id="top"><h1>How far? · the cosmic distance ladder</h1><div id="width"></div><div id="widthsub"></div></div>
 <div id="hint">scroll or drag to zoom · ← → to step through rungs</div>
-<div id="ladderTitle">Your ladder — error vs modern value</div>
+<div id="ladderTitle">Your ladder - error vs modern value</div>
 <div id="ladder"></div>
 <div id="bottom"><button id="prev">◀</button><input id="zoom" type="range" min="6.3" max="27.6" step="0.001"><button id="next">▶</button></div>
 <aside id="panel"></aside>
-<div id="credits" style="position:fixed;left:10px;bottom:2px;font:10px system-ui;color:#6a7080;background:#05060ae0;padding:1px 4px;z-index:5;pointer-events:none">Data: HYG v4.1 · 2MRS (Huchra+ 2012) · Gaia DR3 (ESA) · JPL Horizons · planet maps © Solar System Scope, CC BY 4.0, from NASA data</div>
+<div id="credits" style="position:fixed;left:10px;bottom:2px;font:10px system-ui;color:#6a7080;background:#05060ae0;padding:1px 4px;z-index:5;pointer-events:none"><a href="https://sqrtnot.github.io/">sqrtNOT</a> · <a href="https://github.com/sqrtNOT/cosmic-distance-ladder">source</a> · Data: HYG v4.1 · 2MRS (Huchra+ 2012) · Gaia DR3 (ESA) · JPL Horizons · planet maps © Solar System Scope, CC BY 4.0, from NASA data</div>
 
 <script src="data/sky.js"></script>
 <script src="data/textures.js"></script>
@@ -282,7 +294,7 @@ const RUNGS=[
   from:EARTH,dir:-60,key:"cmb",trueV:TRUE.cmb,
   orig:{who:"Penzias & Wilson",when:"1965",v:null,
     text:"Found a uniform 3 K microwave glow while trying to remove noise from a radio antenna. At the time this gave a temperature, not a distance.",
-    err:"—"},
+    err:"-"},
   mod:{text:"Planck: last scattering is at comoving distance ≈ 14 Gpc (46 billion ly). In ΛCDM it gives H₀ = 67.4 ± 0.5 km/s/Mpc, while the ladder gives 73.0 ± 1.0. This is the Hubble tension.",err:"About 0.5%, but only if ΛCDM is correct."},
   assume:["The ΛCDM model describes the universe","General relativity holds on the largest scales","Unlike the other rungs, this one does not use the ladder at all"],
   deps:"Nothing on the ladder. That independence is why its disagreement matters."},
@@ -394,7 +406,7 @@ function draw(){
   // large scale first
   const cmbA=fade(25.9,99);
   if(cmbA>0){const R=4.4e26*ppm;const g=cx.createRadialGradient(sx(0),sy(0),R*.97,sx(0),sy(0),R*1.04);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(.5,`rgba(255,140,80,${.35*cmbA})`);g.addColorStop(1,"rgba(0,0,0,0)");cx.fillStyle=g;cx.beginPath();cx.arc(sx(0),sy(0),R*1.05,0,7);cx.fill();
-    cloud(CMBRING,cmbA*.8,"#ffb27a",1.5);label([0,-4.5e26],"Cosmic microwave background — the edge of the observable universe",cmbA,-200,14,"#ffb27a");}
+    cloud(CMBRING,cmbA*.8,"#ffb27a",1.5);label([0,-4.5e26],"Cosmic microwave background - the edge of the observable universe",cmbA,-200,14,"#ffb27a");}
   cloud(FARWEB,fade(25.2,99)*.55,"#8a96c0",1.1);
   cloud(WEB,fade(23.3,99),"#b9c8ff",1.1);
   {const a=fade(25.3,99);if(a>0){const R=300e6*PC*ppm;cx.globalAlpha=a*.6;cx.strokeStyle="#5a6380";cx.setLineDash([3,5]);cx.beginPath();cx.arc(sx(0),sy(0),R,0,7);cx.stroke();cx.setLineDash([]);cx.globalAlpha=1;
@@ -667,7 +679,7 @@ function buildPanel(){
    <div class="step"><span>3</span>Compare with the experts</div><div id="result"></div>
    <div class="step"><span>4</span>What if…</div><div id="whatif">${wi}</div>
    <div class="step"><span>5</span>Check yourself</div><div class="quiz"><p>${qz.q}</p>${qz.o.map((o,i)=>`<button data-q="${i}">${o}</button>`).join("")}<p class="why" id="why"></p></div>
-   <details><summary>First measurement — ${r.orig.who}, ${r.orig.when}</summary>${r.orig.v?`<p class="val orig">${fmt(r.orig.v)} <span style="color:var(--dim);font-weight:400">(${pct(r.orig.v,r.trueV)} vs modern)</span></p>`:""}<p>${r.orig.text}</p><p><b class="orig">Error bars:</b> ${r.orig.err}</p></details>
+   <details><summary>First measurement - ${r.orig.who}, ${r.orig.when}</summary>${r.orig.v?`<p class="val orig">${fmt(r.orig.v)} <span style="color:var(--dim);font-weight:400">(${pct(r.orig.v,r.trueV)} vs modern)</span></p>`:""}<p>${r.orig.text}</p><p><b class="orig">Error bars:</b> ${r.orig.err}</p></details>
    <details><summary>Modern measurement</summary><p class="val mod">${fmt(r.trueV)}</p><p>${r.mod.text}</p><p><b class="mod">Error bars:</b> ${r.mod.err}</p></details>
    <details><summary>Assumptions</summary><ul>${r.assume.map(a=>`<li>${a}</li>`).join("")}</ul></details>
    <details><summary>Depends on</summary><p>${r.deps}</p></details>

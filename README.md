@@ -1,8 +1,8 @@
-# How Far? — The Cosmic Distance Ladder
+# How Far? - The Cosmic Distance Ladder
 
 An interactive zoom from the size of the Earth to the edge of the observable universe. It shows how each distance is *measured*, not just what it is. At every rung you take the measurement yourself and do the maths. Then you compare your result with the original historical value and the modern one, with error bars, and see how your errors carry up the ladder.
 
-**Live:** https://sqrtnot.github.io/cosmic-distance-ladder/
+**Live:** https://sqrtnot.github.io/cosmic-distance-ladder/ - write-up on [my portfolio](https://sqrtnot.github.io/cosmic-distance-ladder.html)
 
 ## The rungs
 
@@ -20,9 +20,9 @@ Each rung lists its assumptions and the rungs it depends on. It also has "what i
 
 ## Real data
 
-- **Stars:** HYG v4.1. This covers every catalogued star within 60 pc, plus naked-eye stars out to 2 kpc, placed at their true distance and galactic longitude.
+- **Stars:** [HYG v4.1](https://codeberg.org/astronexus/hyg) (CC BY-SA 4.0). This covers every catalogued star within 60 pc, plus naked-eye stars out to 2 kpc, placed at their true distance and galactic longitude.
 - **Galaxies:** 2MASS Redshift Survey v2.4 (Huchra et al. 2012), about 43,500 galaxies placed at cz / H₀.
-- **61 Cygni field:** Gaia DR3 (ESA).
+- **61 Cygni field:** Gaia DR3, ESA/Gaia/DPAC (CC BY-SA 3.0 IGO).
 - **Mars on 1672 Oct 1:** JPL Horizons. This gives its position near ψ² Aquarii, its orientation and its disc size.
 - **Milky Way arms:** Reid et al. (2014) log-spiral fits. Local Group galaxy structure uses published sizes, inclinations and ring and arm parameters. Sources are cited in the code.
 - **Planet maps:** Solar System Scope, CC BY 4.0, based on NASA data.
@@ -47,3 +47,7 @@ To rebuild the data, download the source catalogues (HYG v4.1 CSV, the 2MRS v2.4
 python3 tools/build_data.py <download_dir> data/sky.js
 python3 tools/build_textures.py <texture_dir> data/textures.js
 ```
+
+## Licence
+
+`data/sky.js` is built from HYG and Gaia, so it is shared under their CC BY-SA terms. `data/textures.js` contains Solar System Scope maps under CC BY 4.0. Attribution for all of them is shown in the page footer.
