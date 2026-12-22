@@ -18,6 +18,16 @@ An interactive zoom from the size of the Earth to the edge of the observable uni
 
 Each rung lists its assumptions and the rungs it depends on. It also has "what if" switches, such as dust extinction, the 1925 Cepheid calibration, and Syene being 0.36° off the Tropic, plus a short quiz.
 
+## Where the error bars come from
+
+Your error bar at each rung is built from what you actually did, then combined in quadrature with what you inherit from the rungs below:
+
+- **Direct readings** (shadow, Moon, Mars and 61 Cygni): record several readings and the error comes from their scatter. With one reading it is the instrument's resolution: the Sun's half-degree blur on the shadow edge, or the seeing that makes Mars and the star jump between exposures.
+- **Fits:** the Cepheid error comes from how cleanly your period folds the data plus the width of Leavitt's law. The supernova error comes from your fit's χ² plus the scatter left after the decline-rate correction. H₀'s error comes from the scatter of the points about your line.
+- **Cross-checks** can replace parts of the ladder: radar ranging for the AU, and the NGC 4258 water maser as a geometric anchor for the Cepheids. The last rung shows how much each rung contributes to your error on H₀, next to the Hubble tension between the ladder and the CMB.
+
+Your readings are kept in the page's URL, so "Copy a link to your ladder" shares exactly what you measured.
+
 ## Real data
 
 - **Stars:** [HYG v4.1](https://codeberg.org/astronexus/hyg) (CC BY-SA 4.0). This covers every catalogued star within 60 pc, plus naked-eye stars out to 2 kpc, placed at their true distance and galactic longitude.
@@ -38,6 +48,8 @@ python3 -m http.server 8417
 ```
 
 Then open http://localhost:8417.
+
+The measurement model (`js/ladder.js`) has no DOM, and `node tests/check.mjs` checks it: the modern readings must reproduce the modern values, the Syene shadow must match the real geography, and the error bars must respond to readings and cross-checks. GitHub Actions runs it on every push.
 
 ## Rebuilding the data
 
